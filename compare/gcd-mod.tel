@@ -1,0 +1,22 @@
+# gcd: newlang's examples/gcd.surface, in telomare-laws' language.
+# Each line is a pair (a, b); its answer is their greatest common divisor
+# (after a first 0). Euclid's algorithm: (a, b) -> (b, a mod b) while b is
+# not 0. There is no recursion and no division here, so both are loops
+# with their turns written in the text.
+
+# a mod b, for b not 0. The state is (a, (c, d)) with c + d = b: take one
+# from a and from c while both last; when c runs out, start b again.
+mstep = if(left,
+          if(right left,
+            (left left, (right left left, (right right, 0))),
+            (left, (right right, 0))),
+          same)
+# at most 2a turns: for a below 2^20
+mod   = (left, (right, 0)) ; mstep ^ 21 ; if(right left, right right, 0)
+
+# Euclid's turn; 32 turns are enough for numbers below 2^20 (the worst
+# case, two Fibonacci numbers in a row, needs 29)
+gstep = if(right, (right, mod), same)
+gcd   = gstep ^ 5 ; left
+
+main  = if(same, (left gcd, 1), (0, 1))

@@ -1,0 +1,13 @@
+# sumlist: newlang's examples/sumlist.surface, in telomare-laws' language.
+# Each line is a list of numbers; its answer is their sum (after a first 0).
+# One loop over (list, sum): while the list's first number is not 0, move
+# one from it to the sum; when it is 0, drop it.
+lstep = if(left,
+          if(left left,
+            ((left left left, left right), (right, 0)),
+            (left right, right)),
+          same)
+# for a sum plus a length below 2^32
+sum   = (same, 0) ; lstep ^ 32 ; right
+
+main  = if(same, (left sum, 1), (0, 1))

@@ -35,6 +35,9 @@ def src.check(+files: String) -> String:
 def src.nl(+what: String) -> String:
   "bend/ on this branch (its README.md): " ++ what ++ "; olimpo (16 cores), 2026-12-17"
 
+def src.cmp(+what: String) -> String:
+  "compare/ on this branch (its README.md): " ++ what ++ "; telomare-laws at 76ecb5b, newlang at e676e31, `nl` at de75af2; olimpo (16 cores), 2026-12-17"
+
 # The slides
 # ----------
 
@@ -42,7 +45,7 @@ def s.title() -> D.Slide:
   D.Slide{"compare and contrast", "newlang and telomare-laws: two total languages over the same trees", [
     D.P{"Both are point-free languages over binary trees with one leaf, made so that a program's time and space are bounded before it runs. Their cores share six forms and differ in two things: how a program branches, and how it repeats."},
     D.P{"This deck sets the two side by side, then carries programs from one to the other with two translations, G (telomare-laws' floor to newlang) and F(w) (newlang to the floor, at a fuel w). The animations are the translations and the programs themselves, run a step at a time."},
-    D.P{"Two parts were added on 2026-12-17: newlang's surface language, the one its programs are written in (slides 14 to 17), and newlang's core written again in Bend, with its speed and its bounds set against the Haskell original's (slides 18 to 20)."},
+    D.P{"Two parts were added on 2026-12-17: newlang's surface language, the one its programs are written in (slides 14 to 17), and newlang's core written again in Bend, with its speed and its bounds set against the Haskell original's (slides 18 to 20). A third part, the same day: the same three programs run in telomare-laws, in newlang and in that Bend core, with their speed and their bounds side by side (slides 21 to 23)."},
     D.Cards{[
       D.Card{"6", "forms the two cores share: identity, the leaf, pairing, two projections, composition", D.KMeasured{}, src.both()},
       D.Card{"7 and 8", "forms in newlang's core and in telomare-laws' floor: `Iter` on one side, `If` and `Twice` on the other", D.KMeasured{}, src.both()},
@@ -304,12 +307,120 @@ def s.bounds() -> D.Slide:
     D.Claim{D.KMeasured{}, "Running the predictor is where `nl` is slower: under the reference model its run alone is 1.1 s for gcd, 1.6 s for counter and 2.5 s for tree. Under digits, and for shapes, most of `nl`'s time is reading and preparing the file.", src.nl("test/bench2.tsv")},
     D.Claim{D.KOpen{}, "Not built: the generator of cost programs in Bend, so `nl` cannot make a bound for a new program; and a translation of core terms into Bend functions, in place of an interpreter, which is where more speed would come from.", src.nl("What is here")}]}
 
+# The three, run side by side
+# ---------------------------
+
+def k.four() -> List<&2, D.Mark>:
+  [D.Mark{D.HOther{}, "telomare-laws (Bend, one core)"}, D.Mark{D.HThird{}, "newlang, interpreter (GHC)"}, D.Mark{D.HEven{}, "newlang, arena (C runtime)"}, D.Mark{D.HMine{}, "nl (Bend)"}]
+
+def r.four(+task: String, +tel: U32, +int: U32, +arena: U32, +nl: U32) -> D.Race:
+  D.Race{task, [D.Run{D.HOther{}, "telomare-laws", tel}, D.Run{D.HThird{}, "newlang, interpreter", int}, D.Run{D.HEven{}, "newlang, arena", arena}, D.Run{D.HMine{}, "nl", nl}]}
+
+def k.bound() -> List<&2, D.Mark>:
+  [D.Mark{D.HOther{}, "telomare-laws: its formula"}, D.Mark{D.HThird{}, "newlang, reference model"}, D.Mark{D.HMine{}, "nl, reference model"}, D.Mark{D.HEven{}, "newlang, digits model"}, D.Mark{D.HOpen{}, "nl, digits model"}]
+
+def r.bound(+task: String, +tel: U32, +href: U32, +nref: U32, +hdig: U32, +ndig: U32) -> D.Race:
+  D.Race{task, [D.Run{D.HOther{}, "telomare-laws", tel}, D.Run{D.HThird{}, "newlang, reference", href}, D.Run{D.HMine{}, "nl, reference", nref}, D.Run{D.HEven{}, "newlang, digits", hdig}, D.Run{D.HOpen{}, "nl, digits", ndig}]}
+
+def sh.used(+what: String, +used: U32, +rest: U32) -> D.Share:
+  D.Share{what, [D.Part{D.HWin{}, used}, D.Part{D.HOpen{}, rest}]}
+
+def s.three() -> D.Slide:
+  D.Slide{"the three, run", "The same three programs, in newlang and in telomare-laws", [
+    D.P{"So far the two languages were compared by their cores. Here they run. Three of newlang's example programs (counter, gcd, sumlist) are written again in telomare-laws' own language, and the same inputs go through telomare-laws' command, through newlang (its interpreter and its arena) and through `nl`, newlang's core in Bend."},
+    D.Tbl{["program", "in newlang", "in telomare-laws", "what the telomare-laws text must also say"], [
+      ["counter", "`step (_, (s, i)) = (rawAdd s i, rawAdd s i)`", "telomare-laws' own `sum.tel`: move one from the input to the total, `^ 32`", "the most turns the loop may take: 2^32"],
+      ["gcd", "`gcd a b = gcd b (a mod b)`, with `decreasing b`", "Euclid by subtraction: one loop that only moves cells, `^ 32`", "the most turns, and an algorithm whose bound can be computed"],
+      ["sumlist", "`total (x : xs) = rawAdd x (total xs)`", "one loop over (list, sum): move one from the first number to the sum, `^ 32`", "the most turns"]],
+      src.cmp("counter.tel, gcd.tel, sumlist.tel; newlang's examples/counter.surface, gcd.surface, sumlist.surface")},
+    D.Pre{"# gcd.tel: the state is (a, (b, s)); s counts what was taken from both\na = left\nb = right left\ns = right right\nmore = if(a, if(b, 1, s), if(b, s, 0))            # a pair while there is work\ndec  = (a left, (b left, (s, 0)))                 # (a - 1, (b - 1, s + 1))\nbout = (a, (s, 0))                                # b ran out: go on with (a, s)\naout = (s, (b, 0))                                # a ran out: go on with (s, b)\nturn = if(more, if(a, if(b, dec, bout), aout), same)\ngcd  = (left, (right, 0)) ; turn ^ 32 ; if(a, a, if(b, b, s))\nmain = if(same, (left gcd, 1), (0, 1))"},
+    D.Claim{D.KTested{}, "They answer the same: 39 answers over five sessions in telomare-laws, newlang's interpreter and `nl` (a check of the flake), and all 17 timed sessions in every one that answered in time.", src.cmp("parity.sh, the check `tel-parity` of the root flake; the column `answers` of speed.tsv")},
+    D.Claim{D.KMeasured{}, "How a program is written decides whether telomare-laws can bound it. Euclid with a remainder loop inside (`gcd-mod.tel`) answers the same, and its bound cannot be computed: it doubles at each of Euclid's turns, and at 32 turns it stops with `a Nat past the largest immediate 2^48-1`. The bound reads sizes only, so it cannot see that a remainder is smaller than its divisor.", src.cmp("`tlb ahead` on gcd-mod.tel with Euclid's loop written `^ 0` to `^ 5`: T.space 25 million, 57 million, 245 million, 4.0 * 10^9, 1.0 * 10^12, then the stop")},
+    D.Note{"Two differences are under everything that follows. A number: in telomare-laws n is n pairs; in newlang it is an integer, charged by its digits or, under the reference cost model, by its length. A loop's turns: in telomare-laws the text says the most there can be; in newlang the input does."}]}
+
+def s.tspeed() -> D.Slide:
+  D.Slide{"the three, run", "Speed: it turns on how large the numbers are", [
+    D.P{"One session of one input, the whole process with its start: wall seconds, the best of three, one run at a time. Shorter is faster."},
+    D.Runs{k.four(), [
+      r.four("counter: add 1 000", 3000, 4400, 6000, 3500),
+      r.four("counter: add 10 000 000", 1666700, 4600, 6100, 3400),
+      r.four("gcd of 987 and 610", 3300, 4600, 6500, 4800),
+      r.four("gcd of 1 346 269 and 832 040", 471600, 4900, 6500, 5400),
+      r.four("sumlist: 10 numbers of 1 000", 4800, 4600, 6400, 4000),
+      r.four("sumlist: 10 000 numbers of 1 000 (newlang's interpreter: none in 60 s)", 1616800, 0, 6800, 1149800)],
+      src.cmp("bench.zsh, speed.tsv; `nl` with the library native (the digits model's step)")},
+    D.P{"telomare-laws against newlang's interpreter on the counter, as the number added grows: ahead while both are at their start, behind once the number's size is the work."},
+    D.Ratios{"telomare-laws faster", "newlang's interpreter faster", [
+      D.Ratio{"add 10", 161}, D.Ratio{"add 100", 157}, D.Ratio{"add 1 000", 147}, D.Ratio{"add 10 000", 107}, D.Ratio{"add 100 000", 28}, D.Ratio{"add 1 000 000", 4}],
+      src.cmp("speed.tsv: newlang_interpreter_s over telomare_s; at 10 000 000 it is 0.003")},
+    D.Tbl{["session", "telomare-laws", "newlang, interpreter", "newlang, arena", "`nl`", "`nl`, nothing native"], [
+      ["counter: add 10", "0.0036", "0.0058", "0.0061", "0.0033", "0.0033"],
+      ["counter: add 10 000", "0.0046", "0.0049", "0.0064", "0.0037", "0.0066"],
+      ["counter: add 100 000", "0.0204", "0.0058", "0.0068", "0.0041", "0.0325"],
+      ["counter: add 1 000 000", "0.1708", "0.0068", "0.0061", "0.0043", "0.2886"],
+      ["counter: add 10 000 000", "1.6667", "0.0046", "0.0061", "0.0034", "2.8513"],
+      ["gcd of (89, 55)", "0.0032", "0.0047", "0.0063", "0.0049", "0.0048"],
+      ["gcd of (10946, 6765)", "0.0068", "0.0045", "0.0063", "0.0049", "0.0133"],
+      ["gcd of (121393, 75025)", "0.0453", "0.0052", "0.0064", "0.0052", "0.0981"],
+      ["gcd of (1346269, 832040)", "0.4716", "0.0049", "0.0065", "0.0054", "1.0211"],
+      ["sumlist: 3 numbers of 1000", "0.0043", "0.0051", "0.0068", "0.0043", "0.0041"],
+      ["sumlist: 100 numbers", "0.0194", "0.0047", "0.0064", "0.0041", "0.7118"],
+      ["sumlist: 1 000 numbers", "0.1698", "0.0045", "0.0064", "0.0172", "none in 60 s"],
+      ["sumlist: 10 000 numbers", "1.6168", "none in 60 s", "0.0068", "1.1498", "not tried"]],
+      src.cmp("speed.tsv, 13 of its 17 rows; seconds")},
+    D.Claim{D.KMeasured{}, "On small inputs the four take 3 to 7 ms, and that is their start: telomare-laws and `nl` 3 to 5 ms, newlang's interpreter 4 to 6, its arena 6 to 7.", src.cmp("speed.tsv")},
+    D.Claim{D.KMeasured{}, "telomare-laws' time grows with the numbers themselves, about 0.17 microseconds a unit: 1.67 s to add ten million, 0.47 s for the gcd of 1346269 and 832040, 1.62 s to sum ten thousand thousands. newlang holds integers and stays at its start. On the counter the two cross between ten thousand and a hundred thousand.", src.cmp("speed.tsv")},
+    D.Claim{D.KMeasured{}, "`nl` keeps up with newlang only with the library native. On the reference model's step, where nothing is native, it is slower than telomare-laws (2.85 s against 1.67 s to add ten million) and summing a list takes 0.71 s for 100 numbers and over 60 s for 1 000. And with the library native its time on a long list still grows faster than the list: 17 ms for 1 000 numbers, 1.15 s for 10 000.", src.cmp("speed.tsv: nl_s and nl_reference_s")},
+    D.Claim{D.KOpen{}, "Not explained: newlang's interpreter did not sum 10 000 numbers in 60 s, nor 3 000 in 100 s, where it sums 1 000 in 4.5 ms and its arena sums 10 000 in 7 ms. The cause was not looked for.", src.cmp("speed.tsv; the 3 000 is one run by hand")},
+    D.Note{"Each of these programs is one loop, so telomare-laws' `many` and `gpu` have nothing to split, and it ran on one core. Nothing was timed side by side: the times would disturb each other."}]}
+
+def s.tbounds() -> D.Slide:
+  D.Slide{"the three, run", "The bound: a formula of the size, or a second program", [
+    D.P{"Both know a step's cost before running it, and mean different things by it. telomare-laws has `T.time(p, n)` and `T.space(p, n)`: functions of the program's text and of the input's size n, proved to hold for every program and input, with stated constants that turn them into seconds and bytes (100 ns a step and 5 ms; 32 bytes a cell and 8 MB). newlang has a second program, the predictor, run on the input itself, in the units of a cost model; it states no seconds."},
+    D.P{"What it costs to know the bound of one step, before running it:"},
+    D.Runs{k.bound(), [
+      r.bound("counter: add 10 000 (the step itself: 0.005 s)", 4300, 1033000, 4327000, 14200, 89200),
+      r.bound("gcd of 10946 and 6765 (the step itself: 0.005 s)", 4800, 3467200, 14110800, 37700, 232600),
+      r.bound("sumlist: 10 numbers of 1 000 (the step itself: 0.005 s)", 3900, 2284100, 9491400, 33000, 174200)],
+      src.cmp("ahead.tsv (`tlb ahead`: a whole process that reads the program and the input and prints the two bounds without running the call) and bounds.tsv (`newlang eval` and `nl eval` of the built cost file on the step's boundary)")},
+    D.P{"How much of the bound the run then used. Every bar is one bound, as long as the others, cut where the run ended."},
+    D.Shares{[D.Mark{D.HWin{}, "used by the run"}, D.Mark{D.HOpen{}, "bounded, not used"}], [
+      sh.used("newlang, counter: add 10 000; reference model, time units", 634649, 52688),
+      sh.used("newlang, gcd of 10946 and 6765; reference model, time units", 2070112, 311993),
+      sh.used("newlang, gcd of 10946 and 6765; digits model, time units", 2356, 299),
+      sh.used("telomare-laws, counter written `^ 13`: add 8 000; counted steps", 161555, 59157),
+      sh.used("telomare-laws, counter written `^ 13`: add 8 000; microseconds taken, of those promised", 4700, 22371),
+      sh.used("telomare-laws, counter written `^ 32`: add 10 000 000; milliseconds taken, of those promised", 1667, 10309260),
+      sh.used("telomare-laws, gcd written `^ 32`: 1346269 and 832040; milliseconds taken, of those promised", 472, 15032354)],
+      src.cmp("bounds.tsv (newlang's bound and `nl measure`), counted.tsv (`tlb count`: the counted run T.run) and speed.tsv; promised is T.time * 100 ns + 5 ms")},
+    D.Tbl{["step", "telomare-laws: T.time", "promised", "taken, s", "newlang, reference: bound, measured (time)", "to compute it, s: newlang / `nl`", "newlang, digits: bound, measured (time)", "to compute it, s: newlang / `nl`"], [
+      ["counter: add 10", "103 079 215 276", "2.9 hours", "0.0036", "333, 301", "0.02 / 0.05", "45, 41", "0.014 / 0.030"],
+      ["counter: add 10 000", "103 079 245 246", "2.9 hours", "0.0046", "687 337, 634 649", "1.03 / 4.33", "125, 121", "0.014 / 0.089"],
+      ["counter: add 100 000", "103 079 515 246", "2.9 hours", "0.0204", "8 137 979, 7 675 933", "10.2 / 43.0", "149, 145", "0.016 / 0.62"],
+      ["counter: add 10 000 000", "103 109 215 246", "2.9 hours", "1.6667", "none in 60 s; 1 032 891 441 measured", "none / none", "205, 201", "0.014 / none"],
+      ["gcd of (89, 55)", "150 323 855 814", "4.2 hours", "0.0032", "12 622, 10 538", "0.13 / 0.25", "687, 609", "0.038 / 0.065"],
+      ["gcd of (10946, 6765)", "150 323 890 948", "4.2 hours", "0.0068", "2 382 105, 2 070 112", "3.47 / 14.1", "2 655, 2 356", "0.038 / 0.23"],
+      ["gcd of (121393, 75025)", "150 324 248 362", "4.2 hours", "0.0453", "31 669 212, 28 259 800", "37.0 / none", "4 438, 3 991", "0.041 / 1.79"],
+      ["gcd of (1346269, 832040)", "150 328 212 144", "4.2 hours", "0.4716", "none in 60 s; 372 954 937 measured", "none / none", "6 886, 6 226", "0.042 / 19.3"],
+      ["sumlist: 3 numbers of 1000", "98 784 253 913", "2.7 hours", "0.0043", "99 281, 84 125", "0.19 / 0.70", "306, 258", "0.033 / 0.076"],
+      ["sumlist: 10 numbers", "98 784 267 927", "2.7 hours", "0.0048", "1 665 628, 1 388 855", "2.28 / 9.49", "898, 744", "0.033 / 0.17"],
+      ["sumlist: 100 numbers", "98 784 448 107", "2.7 hours", "0.0194", "none in 60 s; 183 274 699 measured", "none / none", "9 147, 7 430", "0.052 / 7.86"],
+      ["sumlist: 1 000 numbers", "98 786 249 907", "2.7 hours", "0.1698", "none in 60 s", "none / none", "100 028, 80 008", "0.26 / none"]],
+      src.cmp("bounds.tsv, 12 of its 17 steps, and speed.tsv; `none` is a run past 60 s")},
+    D.Claim{D.KMeasured{}, "telomare-laws' bound costs almost nothing to know and does not run the program: 4 ms, the process's start, up to tens of thousands of cells of input, then the time to read the input (0.48 s for ten million cells).", src.cmp("ahead.tsv")},
+    D.Claim{D.KMeasured{}, "And for these programs it says little: 2.9 hours and 1.6 TB for the counter, 4.2 hours for gcd and 2.7 for sumlist, whatever the input, for runs of 3 ms to 1.7 s. The loops are written `^ 32`, and the bound counts all 2^32 turns: the turns are in the text, not in the input. Written `^ 13`, for numbers under 8192, the counter is promised 25 to 27 ms and takes 3 to 5, and its counted run goes through 33% to 73% of the bounded steps.", src.cmp("bounds.tsv (tel_promised_s, tel_promised_bytes), counted.tsv")},
+    D.Claim{D.KMeasured{}, "newlang's bound follows the input and is close: the measured time is 80% to 98% of it in all 27 rows where both were had. Space is loose under the reference model (adding 10 000: 20 044 bounded, 57 live at the peak) and closer under digits (59 against 43).", src.cmp("bounds.tsv: newlang_bound and newlang_measured")},
+    D.Claim{D.KMeasured{}, "Under the reference model, where a numeral costs its length, newlang's bound is far dearer than the step it bounds: 1 s to bound adding 10 000, 10 s for 100 000 and over 60 s for a million, for a step that runs in 5 ms; 37 s for the gcd of 121393 and 75025. Under the digits model newlang takes 14 to 52 ms up to a list of a hundred numbers, and 2.3 s for ten thousand.", src.cmp("bounds.tsv: newlang_bound_s")},
+    D.Claim{D.KMeasured{}, "`nl` computes the same bounds, in every row where both answered, and is slower at it: 2 to 4 times under the reference model, and under digits its time grows with the numbers (6 s at a million, none in 60 s at ten million) where newlang's stays at 14 ms. The predictor's two native shortcuts are not ported.", src.cmp("bounds.tsv: bench.zsh compares the two bounds and would write DIFFER; nl_bound_s")},
+    D.Claim{D.KOpen{}, "Not compared: seconds against seconds. telomare-laws states constants and newlang does not, so newlang's bound cannot be held to a clock here. And three small programs, each one loop, are not a survey: nothing here has branching data, trees, or work that `many` could split.", src.cmp("its README's limits")}]}
+
 def s.take() -> D.Slide:
   D.Slide{"what follows", "What each could take from the other", [
     D.Ul{[
       "telomare-laws from newlang: `Iter` gives loops sized by the data instead of a hand-picked tower of `Twice`s. With it a program no longer reads to a depth its text fixes (`sub.not.floor`); what that does to the floor's time and space laws is not worked out here.",
       "telomare-laws from newlang: integer numerals and a typed surface, the other two gaps on its side.",
       "newlang from telomare-laws: bounds from the input's size alone, proofs about the real implementation rather than a model of it, and the one = many = gpu laws.",
+      "From the runs (slides 21 to 23): telomare-laws' bound is nearly free to know and comes in seconds, but it counts the turns the text allows, which here is 2^32 for a run of milliseconds. newlang's follows the input to within a fifth, and costs a run of its own that can be thousands of times the step's. A bound from the input's size alone that is as close as the predictor's is what neither has.",
       "Both, from this comparison: for programs that state their fuel, the two cores translate into each other with nothing lost in meaning. That is the part of a shared back end these laws cover; costs are not in them."]},
     D.Facts{[
       D.Fact{D.KProved{}, "The floor embeds in newlang, exactly.", src.law("sq.G")},
@@ -327,4 +438,4 @@ def s.take() -> D.Slide:
       D.Link{"bend-deck", "https://github.com/hhefesto/bend-deck"}]}]}
 
 def deck() -> List<&2, D.Slide>:
-  [s.title(), s.share(), s.cores(), s.turns(), s.branch(), s.gtwice(), s.fiter(), s.cut(), s.back(), s.reach(), s.ladder(), s.levels(), s.beyond(), s.surface(), s.boundary(), s.oblig(), s.recur(), s.nl(), s.speed(), s.bounds(), s.take()]
+  [s.title(), s.share(), s.cores(), s.turns(), s.branch(), s.gtwice(), s.fiter(), s.cut(), s.back(), s.reach(), s.ladder(), s.levels(), s.beyond(), s.surface(), s.boundary(), s.oblig(), s.recur(), s.nl(), s.speed(), s.bounds(), s.three(), s.tspeed(), s.tbounds(), s.take()]

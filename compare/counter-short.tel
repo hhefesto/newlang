@@ -1,0 +1,9 @@
+# counter.tel with its loop written short: `^ 13` where counter.tel has
+# `^ 32`, so for inputs below 2^13 = 8192. The answers are the same there.
+# It is here to show what the text's turns do to telomare-laws' bound, and
+# because its counted run (`tlb count`) ends: that run goes through all
+# 2^13 rounds, with work or without.
+step  = if(left, (left left, (right, 0)), same)   # (a, b) -> (a - 1, b + 1) while a is not 0
+add   = step ^ 13 ; right                          # (a, b) -> a + b, for a below 2^13
+total = (left, right left) add                     # (input, (total, 0)) -> input + total
+main  = if(same, (total, (total, 0)), (0, (0, 0)))

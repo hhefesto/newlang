@@ -71,7 +71,25 @@
       "inputs": {
         "bend": "bend",
         "bend-libm": "bend-libm",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_2",
+        "telomare-laws": "telomare-laws"
+      }
+    },
+    "telomare-laws": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796430995,
+        "narHash": "sha256-6nkfoF8usSgEiHQF7NTL/1SvfCf4deIm/ldzRgN4cUY=",
+        "owner": "hhefesto",
+        "repo": "stand-in-language",
+        "rev": "a6da84c0728bc149248cb4e5b683ce81d7ca7b2b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hhefesto",
+        "repo": "stand-in-language",
+        "rev": "a6da84c0728bc149248cb4e5b683ce81d7ca7b2b",
+        "type": "github"
       }
     }
   },

@@ -1,0 +1,27 @@
+# gcd: newlang's examples/gcd.surface, in telomare-laws' language.
+# Each line is a pair (a, b); its answer is their greatest common divisor
+# (after a first 0).
+#
+# There is no recursion and no division here. This is Euclid's algorithm
+# by subtraction, as one loop that only moves cells, so that its bound
+# stays small (gcd-mod.tel, with a remainder loop inside Euclid's loop,
+# answers the same and has a bound too large to compute).
+#
+# The state is (a, (b, s)). While a and b both last, take one from each
+# and put one in s: s counts what was taken. When b runs out, s is what b
+# was and a is the difference: go on with (a, s). When a runs out, s is
+# what a was and b is the difference: go on with (s, b). It ends when one
+# of the two is 0 and nothing is in s, or when both run out at once (they
+# were equal, and s is the answer).
+a = left
+b = right left
+s = right right
+more = if(a, if(b, 1, s), if(b, s, 0))            # a pair while there is work
+dec  = (a left, (b left, (s, 0)))                 # (a - 1, (b - 1, s + 1))
+bout = (a, (s, 0))                                # b ran out: (a, (s, 0))
+aout = (s, (b, 0))                                # a ran out: (s, (b, 0))
+turn = if(more, if(a, if(b, dec, bout), aout), same)
+# at most about 4 (a + b) turns: for a + b below 2^30
+gcd  = (left, (right, 0)) ; turn ^ 32 ; if(a, a, if(b, b, s))
+
+main = if(same, (left gcd, 1), (0, 1))
