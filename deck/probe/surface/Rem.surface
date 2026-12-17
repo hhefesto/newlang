@@ -1,0 +1,3 @@
+rem :: Nat -> Nat -> Nat
+rem x y requires y > 0 ensures \r -> r < y
+rem x y = x % y

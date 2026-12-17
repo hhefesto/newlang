@@ -1,0 +1,1 @@
+law wrong n = pred n + 1 == n

@@ -5,7 +5,14 @@
 
   inputs.bend.url = "github:bendlang/bend/0ba4e5ec0d3c9e93d653883b9184488468040001";
 
-  outputs = { self, nixpkgs, bend }:
+  # bend/ (newlang's core in Bend) reads its files with bend-libm's
+  # tools/Io.bend; only that source is used
+  inputs.bend-libm = {
+    url = "github:hhefesto/bend-libm";
+    flake = false;
+  };
+
+  outputs = { self, nixpkgs, bend, bend-libm }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAllSystems = f:
@@ -56,6 +63,46 @@
         bash model/check.sh
         touch "$out"
       '';
+      # bend/: newlang's core in Bend. nl is its command line; the checks
+      # are its laws (Bend's checker, then BendTT's kernel), every module,
+      # and its agreement with newlang itself, line by line.
+      nlSources = nixpkgs.lib.fileset.toSource {
+        root = ./bend;
+        fileset = nixpkgs.lib.fileset.unions [
+          (nixpkgs.lib.fileset.fileFilter (f: f.hasExt "bend") ./bend)
+          ./bend/test
+        ];
+      };
+      inBend = name: tools: script: proofPkgs.runCommandCC "newlang-bend-${name}" {
+        nativeBuildInputs = [ proofTools proofPkgs.llvmPackages.clang ] ++ tools;
+      } ''
+        export HOME=$TMPDIR BEND_NO_TELEMETRY=1
+        cp -r ${nlSources} bend
+        chmod -R u+w bend
+        cd bend
+        cp -r ${bend-libm} bend-libm
+        chmod -R u+w bend-libm
+        ${script}
+      '';
+      nl = inBend "nl" [ ] ''
+        mkdir -p $out/bin
+        bend Main.bend -o $out/bin/nl
+        test -x $out/bin/nl
+      '';
+      nlProofs = inBend "proofs" [ ] ''
+        bend PROOF.bend --verdict > proof.log 2>&1 &
+        for f in Core Text Cost Main; do
+          bend $f.bend --check-only > $f.log 2>&1 &
+        done
+        wait
+        cat proof.log Core.log Text.log Cost.log Main.log | tee $out
+        grep -qx 'ALL PROOFS CHECK' proof.log
+        for f in Core Text Cost Main; do grep -q 'ALL PROOFS CHECK' $f.log; done
+      '';
+      # nl by its path: coreutils has an nl of its own
+      nlParity = inBend "parity" [ (newlangFor nixpkgs.legacyPackages.${proofSystem}) proofPkgs.diffutils proofPkgs.findutils ] ''
+        bash test/parity.sh "$(command -v newlang)" ${nl}/bin/nl ${./examples} test/inputs | tee $out
+      '';
       onProofSystem = pkgs: nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == proofSystem);
     in
     {
@@ -64,11 +111,16 @@
         default = newlang;
       } // onProofSystem pkgs {
         proof-tools = proofTools;
+        inherit nl;
       });
 
       checks = forAllSystems (pkgs: {
         newlang = newlangFor pkgs;
-      } // onProofSystem pkgs { inherit proofs; });
+      } // onProofSystem pkgs {
+        inherit proofs;
+        nl-proofs = nlProofs;
+        nl-parity = nlParity;
+      });
 
       apps = forAllSystems (pkgs: {
         default = {

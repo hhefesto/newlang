@@ -19,6 +19,22 @@
         "type": "github"
       }
     },
+    "bend-libm": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797513766,
+        "narHash": "sha256-6YpnOeRLaSLJr5lqUU2Dx3y1Ka+pBZguE+7+8Eby20g=",
+        "owner": "hhefesto",
+        "repo": "bend-libm",
+        "rev": "a765c0a2b0237a9eddc569467137bccdc4c3d3b7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hhefesto",
+        "repo": "bend-libm",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -54,6 +70,7 @@
     "root": {
       "inputs": {
         "bend": "bend",
+        "bend-libm": "bend-libm",
         "nixpkgs": "nixpkgs_2"
       }
     }

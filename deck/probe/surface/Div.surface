@@ -1,0 +1,2 @@
+divide :: Nat -> Nat -> Nat
+divide x y = x / y

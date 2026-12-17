@@ -1,0 +1,3 @@
+implementation sub :: Monoid Nat where
+  empty = 0
+  combine = (-)

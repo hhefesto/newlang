@@ -1,16 +1,25 @@
 # newlang and telomare-laws, compared
 
-A bend-frp deck (14 slides, on [bend-deck](https://github.com/hhefesto/bend-deck))
+A bend-frp deck (21 slides, on [bend-deck](https://github.com/hhefesto/bend-deck))
 that sets [newlang](https://github.com/sfultong/newlang) (at e676e31) beside
 telomare-laws (at 76ecb5b): what the two share, where their cores differ
 (branching and repetition), and what carrying programs from one to the
 other shows. Every claim on a slide says what kind it is (proved, measured,
 tested, open) and where it comes from; `nix build .#claims` lists them.
 
+Two parts were added on 2026-12-17, before the last slide: newlang's
+surface language (slides 14 to 17: what you write, the boundary, what the
+compiler proves, recursion and fuel), and newlang's core written again in
+Bend (slides 18 to 20: what `bend/` on this branch ports and what it does
+not, its speed against the Haskell original's, and the two calculating
+the same bounds).
+
 It is served at <https://newtel.hhefesto.dev>. It lives here, in `deck/` on
 the branch `telomare-laws-deck` of hhefesto/newlang, a fork of
 sfultong/newlang; the branch is newlang's master at e676e31 with this
-directory added and nothing else changed. The commands below are run in
+directory and `bend/` added, and the root `flake.nix` and `flake.lock`
+extended with `bend/`'s package (`nl`) and checks (`nl-proofs`,
+`nl-parity`); nothing else is changed. The commands below are run in
 `deck/`.
 
     nix build .#www      # the site (static files)
@@ -58,10 +67,23 @@ The tables on slides 6, 8 and 10 are computed too (`M.size.rows`,
   and 13) is from reading and running both repositories on olimpo on
   2026-12-16; the times on slide 13 are one run each.
 - `Morph`, the block the rewrites are drawn with, is bend-deck's (9dc1401).
+- What slides 14 to 17 say about the surface language is from newlang's
+  `surface-language.md` and `spec.txt` at e676e31, and from running
+  `newlang check` and `newlang types` on the nine small files in
+  `probe/surface/` (olimpo, 2026-12-17); the compiler's answers on the
+  slides are the ones it printed.
+- The numbers on slides 18 to 20 are `bend/`'s: `bend/test/bench.tsv` and
+  `bend/test/bench2.tsv` (olimpo, 16 cores, 2026-12-17, best of 3), its
+  parity check (40 of 40 runs the same) and its 18 laws. They are copied
+  onto the slides by hand, not computed when the deck is built.
 
 ## Limits
 
-- Meaning only: neither language's cost laws are in the comparison.
+- Meaning only: neither language's cost laws are in the comparison of the
+  two cores (slides 1 to 13).
+- `bend/` runs the files newlang builds; the surface compiler and the
+  generator of cost programs are not ported, and that it agrees with
+  newlang is tested on five programs, not proved.
 - The two languages here are bend-squares' copies of the two specs' terms
   and meanings; newlang's compiler and telomare-laws' implementation are
   tied to those specs by their own proofs and tests, not by this deck.

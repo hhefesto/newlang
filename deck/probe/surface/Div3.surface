@@ -1,0 +1,3 @@
+divide x y = x / y
+half x = divide x 2
+bad x = divide x 0
