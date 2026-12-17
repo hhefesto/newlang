@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>newlang and telomare-laws, compared</title>
+<meta name="description" content="newlang and telomare-laws side by side: two total languages over the same trees, the translations between their cores animated a step at a time, and what is proved about them up to adjunction.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2320281F'/%3E%3Cpath d='M7 22 L16 9 L25 22' stroke='%234BAE8F' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='9' r='3' fill='%23E07A47'/%3E%3C/svg%3E">
+<style>
+:root {
+  --ground: #F6F7F4; --panel: #EEF0EA; --ink: #20281F; --muted: #5F6B60;
+  --wire: #1E6E58; --hot: #C25A2E; --rule: #CDD3C9; --code-bg: #E6EAE1;
+  --k-measured: #1E6E58; --k-claimed: #3B5B8C; --k-tested: #2A7686; --k-proved: #2F6B1F;
+  --k-open: #C25A2E; --k-decided: #6B4C9A; --k-done: #56643C; --k-lead: #8F6500;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #131917; --panel: #1B2320; --ink: #E5EAE3; --muted: #96A399;
+    --wire: #4BAE8F; --hot: #E07A47; --rule: #2E3A33; --code-bg: #1D2622;
+    --k-measured: #4BAE8F; --k-claimed: #7FA0D6; --k-tested: #5FB7C6; --k-proved: #8CC56B;
+    --k-open: #E07A47; --k-decided: #B497E0; --k-done: #A9B884; --k-lead: #D9A93A;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); }
+body { font-family: var(--body); line-height: 1.55; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--wire); }
+code { font-family: var(--mono); font-size: .86em; background: var(--code-bg); padding: .05em .3em; border-radius: 3px; }
+.deck { min-height: 100vh; display: flex; flex-direction: column; outline: none; }
+header.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .7rem 1.4rem; border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--ground) 90%, transparent);
+  backdrop-filter: blur(8px);
+  font-family: var(--mono); font-size: .78rem; letter-spacing: .04em;
+}
+header.top .brand { color: var(--ink); text-decoration: none; font-weight: 600; }
+header.top .hint { color: var(--muted); }
+header.top button, nav.bar button, p.from button {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: .32rem .8rem;
+  font-family: var(--mono); font-size: .78rem; transition: border-color .15s ease, background .15s ease;
+}
+header.top button:hover, nav.bar button:hover, p.from button:hover { border-color: var(--wire); background: var(--code-bg); }
+.slide { width: 100%; max-width: 64rem; animation: slideIn .22s ease-out; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.kicker {
+  font-family: var(--mono); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--hot); margin: 0 0 .6rem;
+}
+.kicker .no { color: var(--muted); margin-right: .9em; }
+.slide h2 {
+  font-family: var(--display); font-weight: 700; line-height: 1.12; margin: 0 0 1.1rem;
+  font-size: clamp(1.7rem, 3.1vw, 2.7rem); text-wrap: balance;
+}
+.slide p, .slide li { font-size: clamp(1rem, 1.28vw, 1.17rem); }
+.slide p { margin: 0 0 .85rem; }
+.slide ul { margin: 0 0 .9rem; padding-left: 1.3rem; }
+.slide li { margin-bottom: .35rem; }
+p.note { color: var(--muted); font-size: clamp(.88rem, 1.05vw, 1rem); font-style: italic; }
+p.claim {
+  position: relative; background: var(--panel); border-left: 3px solid var(--wire);
+  border-radius: 0 6px 6px 0; padding: .5rem .85rem .5rem .85rem; margin: .5rem 0;
+}
+p.claim .k { margin-right: .55em; }
+.k {
+  display: inline-block; font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase;
+  border: 1px solid currentColor; border-radius: 3px; padding: .05em .4em; vertical-align: .12em; font-style: normal;
+}
+.k-measured { color: var(--k-measured); } .k-claimed { color: var(--k-claimed); } .k-tested { color: var(--k-tested); }
+.k-proved { color: var(--k-proved); } .k-open { color: var(--k-open); } .k-decided { color: var(--k-decided); }
+.k-done { color: var(--k-done); } .k-lead { color: var(--k-lead); }
+p.c-measured { border-left-color: var(--k-measured); } p.c-claimed { border-left-color: var(--k-claimed); }
+p.c-tested { border-left-color: var(--k-tested); } p.c-proved { border-left-color: var(--k-proved); }
+p.c-open { border-left-color: var(--k-open); } p.c-decided { border-left-color: var(--k-decided); }
+p.c-done { border-left-color: var(--k-done); } p.c-lead { border-left-color: var(--k-lead); }
+.src { display: block; font-family: var(--mono); font-size: .7rem; color: var(--muted); margin-top: .25rem; line-height: 1.4; }
+figure.tbl { margin: .8rem 0 1.1rem; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: clamp(.82rem, 1.02vw, .98rem); }
+th {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  text-align: left; font-weight: 600; padding: .3rem .7rem .3rem 0; border-bottom: 1px solid var(--ink); vertical-align: bottom;
+}
+td { padding: .42rem .75rem .42rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tbody tr:hover td { background: color-mix(in srgb, var(--panel) 65%, transparent); }
+figcaption { border-top: 0; margin-top: .25rem; }
+pre {
+  font-family: var(--mono); font-size: clamp(.66rem, .85vw, .8rem); line-height: 1.5; background: var(--code-bg);
+  border: 1px solid var(--rule); border-radius: 8px; padding: .85rem 1.05rem; overflow-x: auto; margin: 0 0 1rem;
+  /* a line longer than the slide is wide goes on below (2026-12-07: the floor's text closer writes) */
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+pre code { background: none; padding: 0; font-size: 1em; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: .6rem 0 1.1rem; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: .75rem .9rem; }
+.card b { display: block; font-family: var(--display); font-size: clamp(1.4rem, 2.4vw, 2rem); line-height: 1.1; color: var(--wire); }
+.card .what { display: block; font-size: .86rem; margin-top: .25rem; line-height: 1.35; }
+.card .meta { display: block; margin-top: .4rem; }
+ul.links { list-style: none; padding-left: 0; }
+ul.links li { margin: .3rem 0; }
+main.paged { flex: 1; display: flex; justify-content: center; padding: 2.2rem 1.6rem 5.5rem; }
+nav.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .8rem;
+  padding: .6rem 1.4rem; background: var(--ground); border-top: 1px solid var(--rule);
+  font-family: var(--mono); font-size: .78rem;
+}
+nav.bar .progress { flex: 1; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+nav.bar .progress span { display: block; height: 100%; background: var(--wire); }
+nav.bar .count { color: var(--muted); min-width: 4.5em; text-align: center; }
+main.whole { width: 100%; max-width: 64rem; margin: 0 auto; padding: 2rem 1.6rem 4rem; }
+main.whole .slide { padding: 2.2rem 0 1.4rem; border-top: 1px solid var(--rule); }
+/* a slide found from the list (find:N, bend-frp's ScrollInto) stops under the
+   top bar, which stays at the top of the window: the bar is this high */
+main.whole .slide { scroll-margin-top: 3.45rem; }
+nav.toc h2 { font-family: var(--display); font-size: 1.6rem; margin: 0 0 .6rem; }
+nav.toc ol { list-style: none; padding: 0; margin: 0 0 1.5rem; columns: 2 18rem; }
+nav.toc li { break-inside: avoid; }
+nav.toc button { background: none; border: 0; padding: .2rem 0; text-align: left; font-family: var(--body); font-size: 1rem; }
+nav.toc button:hover { color: var(--wire); }
+nav.toc .no { font-family: var(--mono); font-size: .74rem; color: var(--hot); margin-right: .7em; }
+p.from { margin: -.4rem 0 1rem; }
+figure.versus { margin: .2rem 0 1rem; }
+.vh { margin: .9rem 0 .25rem; font-size: clamp(.88rem, 1.05vw, 1rem); line-height: 1.35; }
+.vh b { font-weight: 600; }
+.vh .src { margin-top: .1rem; }
+.vb { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr 8.5rem 9.5rem; align-items: center; gap: .6rem; margin: .18rem 0; font-size: clamp(.82rem, .98vw, .95rem); }
+.vb .who { font-family: var(--mono); font-size: .8em; text-align: right; color: var(--muted); }
+.vb .track { height: .95rem; background: var(--code-bg); border-radius: 3px; overflow: hidden; }
+.vb .fill { display: block; height: 100%; min-width: 2px; border-radius: 3px; }
+.vb.master .fill, .vb.base .fill { background: #8A938B; }
+.vb.even .fill { background: #A7B0A8; }
+.vb.even .ratio { color: var(--muted); }
+.vb.win .fill { background: #2E8B57; }
+.vb.lose .fill { background: #C0392B; }
+.vb .val { font-family: var(--mono); font-size: .8em; }
+.vb .ratio { font-family: var(--mono); font-size: .8em; font-weight: 700; }
+.vb.win .ratio { color: #2E8B57; }
+.vb.lose .ratio { color: #C0392B; }
+@media (prefers-color-scheme: dark) { .vb.win .fill { background: #4CC38A; } .vb.lose .fill { background: #E5604F; } .vb.win .ratio { color: #4CC38A; } .vb.lose .ratio { color: #E5604F; } }
+figure.anim { margin: .35rem 0 1rem; }
+figure.anim .stage { border: 1px solid var(--rule); border-radius: 12px; background: var(--ground); overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, .06); }
+svg.flow { display: block; width: 100%; height: auto; }
+svg.flow .gdot { fill: var(--rule); opacity: .55; }
+svg.flow .band { fill: color-mix(in srgb, var(--panel) 80%, transparent); stroke-width: 1.5; stroke-dasharray: 6 5; }
+svg.flow .bandname { font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+svg.flow .stop rect.box { fill: var(--ground); stroke-width: 1.8; }
+svg.flow .stop rect.bar { stroke: none; opacity: .88; }
+svg.flow .nm { font-family: var(--display); font-weight: 700; font-size: 16px; fill: var(--ink); text-anchor: middle; }
+svg.flow .sb { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+svg.flow .z-world rect.box, svg.flow .band.z-world { stroke: var(--muted); }
+svg.flow .z-world rect.bar { fill: var(--muted); }
+svg.flow .z-dev rect.box, svg.flow .band.z-dev { stroke: var(--wire); }
+svg.flow .z-dev rect.bar { fill: var(--wire); }
+svg.flow .z-stage rect.box, svg.flow .band.z-stage { stroke: var(--k-claimed); }
+svg.flow .z-stage rect.bar { fill: var(--k-claimed); }
+svg.flow .z-prod rect.box, svg.flow .band.z-prod { stroke: var(--hot); }
+svg.flow .z-prod rect.bar { fill: var(--hot); }
+svg.flow .z-data rect.box { stroke: var(--k-decided); }
+svg.flow .z-data rect.bar { fill: var(--k-decided); }
+svg.flow .z-gate rect.box { stroke: var(--k-lead); stroke-dasharray: 5 3; }
+svg.flow .z-gate rect.bar { fill: var(--k-lead); }
+svg.flow .bandname.z-dev { fill: var(--wire); } svg.flow .bandname.z-stage { fill: var(--k-claimed); }
+svg.flow .bandname.z-prod { fill: var(--hot); } svg.flow .bandname.z-world { fill: var(--muted); }
+svg.flow .bandname.z-gate { fill: var(--k-lead); }
+svg.flow line.hop { stroke: var(--rule); stroke-width: 2.2; }
+svg.flow line.hop.no { stroke-dasharray: 7 5; }
+svg.flow marker path { fill: var(--muted); }
+svg.flow line.lit { stroke: var(--wire); stroke-width: 4.5; stroke-linecap: round; }
+svg.flow line.lit.no { stroke: var(--hot); }
+svg.flow .ring { fill: none; stroke: var(--wire); stroke-width: 3; }
+svg.flow .ring.src-ring { stroke-width: 2; stroke-dasharray: 5 4; stroke-opacity: .65; }
+svg.flow .ring.no { stroke: var(--hot); }
+svg.flow .badge circle { fill: var(--ground); stroke: var(--muted); stroke-width: 1.3; }
+svg.flow .badge text { font-family: var(--mono); font-size: 11px; font-weight: 600; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+svg.flow .badge-on circle { fill: var(--wire); stroke: var(--ground); stroke-width: 2; }
+svg.flow .badge-on.no circle { fill: var(--hot); }
+svg.flow .badge-on text { font-family: var(--mono); font-size: 11.5px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+svg.flow .xmark circle { fill: color-mix(in srgb, var(--hot) 18%, transparent); stroke: var(--hot); stroke-width: 1.5; }
+svg.flow text.x { font-size: 17px; font-weight: 700; fill: var(--hot); text-anchor: middle; dominant-baseline: central; }
+svg.flow .tok circle.halo { fill: var(--wire); opacity: .22; }
+svg.flow .tok.no circle.halo { fill: var(--hot); opacity: .26; }
+svg.flow .tok circle.core { fill: var(--wire); stroke: var(--ground); stroke-width: 2.5; }
+svg.flow .tok.no circle.core { fill: var(--hot); }
+svg.flow .tok text { font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--ground); stroke-width: 6px; stroke-linejoin: round; }
+svg.flow .cap-box { fill: var(--panel); stroke: var(--rule); stroke-width: 1.2; }
+svg.flow .cap-prog { fill: var(--wire); }
+svg.flow .cap-prog.no { fill: var(--hot); }
+svg.flow .step-pill { font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .1em; fill: var(--wire); }
+svg.flow .step-pill.no { fill: var(--hot); }
+svg.flow .say { font-family: var(--body); font-size: 16.5px; fill: var(--ink); }
+figure.laws { margin: .8rem 0 1.1rem; font-size: clamp(.82rem, 1.02vw, .98rem); }
+figure.laws .lhead, details.law > summary { display: grid; grid-template-columns: minmax(9rem, 1.1fr) 2fr 2.4fr; gap: 0 .9rem; }
+figure.laws .lhead {
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  font-weight: 600; padding: .3rem 0; border-bottom: 1px solid var(--ink);
+}
+details.law { border-bottom: 1px solid var(--rule); }
+details.law > summary { list-style: none; cursor: pointer; padding: .42rem 0; }
+details.law > summary::-webkit-details-marker { display: none; }
+details.law > summary:hover { background: color-mix(in srgb, var(--panel) 65%, transparent); }
+details.law > summary .ln code { color: var(--wire); }
+details.law > summary .ln::before { content: "▸ "; color: var(--muted); font-family: var(--mono); }
+details.law[open] > summary .ln::before { content: "▾ "; }
+details.law > pre { max-height: 32rem; overflow: auto; margin: .2rem 0 .8rem; }
+details.law > .lawin { margin: .1rem 0 .9rem; }
+details.law > .lawin > p { margin: .35rem 0; }
+details.law > .lawin > p > b { font-weight: 600; color: var(--muted); }
+details.lang { margin: .3rem 0; }
+details.lang > summary { cursor: pointer; color: var(--wire); font-size: .92em; }
+details.lang > pre { max-height: 32rem; overflow: auto; margin: .2rem 0 .6rem; }
+figure.frame { margin: .4rem 0 .8rem; }
+figure.frame iframe { width: 100%; height: min(62vh, 640px); border: 1px solid var(--rule); border-radius: 12px; background: #efe7d6; display: block; }
+/* the tiers of the functor (slides 28 to 36): a picture, its controls and a step's texts */
+figure.frame iframe[src^="tiers/"] { height: min(88vh, 860px); background: var(--ground); }
+figure.projs ul { list-style: none; padding: 0; margin: .4rem 0 .2rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: .55rem .9rem; }
+figure.projs li { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: .55rem .75rem; }
+figure.projs a { font-weight: 600; color: var(--wire); }
+figure.projs .at { display: block; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+figure.projs .what { display: block; font-size: .88rem; margin-top: .2rem; }
+@media (max-width: 40rem) { figure.laws .lhead, details.law > summary { grid-template-columns: 1fr; } figure.laws .lhead span + span { display: none; } }
+figure.anim .actl { display: none; align-items: center; gap: .4rem; flex-wrap: wrap; margin: .5rem 0 0; }
+html.anim-js figure.anim .actl { display: flex; }
+figure.anim .actl button {
+  display: inline-flex; align-items: center; gap: .35em; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+  padding: .3rem .75rem; font-family: var(--mono); font-size: .76rem; transition: border-color .15s ease, background .15s ease;
+}
+figure.anim .actl button:hover, figure.anim .actl button:focus-visible { border-color: var(--wire); background: var(--code-bg); }
+figure.anim .actl button.ac-play { min-width: 6.2rem; justify-content: center; border-color: var(--wire); }
+figure.anim .actl .g { font-family: var(--body); }
+figure.anim[data-paused="1"] .actl .g-pause, figure.anim[data-paused="1"] .actl .w-pause { display: none; }
+figure.anim:not([data-paused="1"]) .actl .g-play, figure.anim:not([data-paused="1"]) .actl .w-play { display: none; }
+figure.anim .actl .at { margin-left: auto; font-family: var(--mono); font-size: .76rem; color: var(--muted); }
+figure.anim .actl .at::after { content: attr(data-at); }
+details.words { margin: .45rem 0 .1rem; }
+details.words summary { font-family: var(--mono); font-size: .76rem; color: var(--muted); cursor: pointer; }
+details.words summary:hover { color: var(--wire); }
+details.words ol { margin: .5rem 0 .2rem; padding-left: 1.5rem; }
+details.words li { font-size: clamp(.9rem, 1.05vw, 1rem); margin-bottom: .3rem; }
+details.words li.no b { color: var(--hot); }
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }
+  svg.flow .tok, svg.flow .lit, svg.flow .ring, svg.flow .badge-on, svg.flow .cap-prog, svg.flow .step-pill, svg.flow .say { display: none; }
+}
+@media (max-width: 40rem) {
+  figure.anim .stage { overflow-x: auto; }
+  svg.flow { min-width: 44rem; }
+  .vb { grid-template-columns: 6.5rem 1fr 5.5rem; }
+  .vb .ratio { grid-column: 2 / 4; }
+  header.top .hint { display: none; }
+  main.paged { padding: 1.4rem 1rem 5.5rem; }
+}
+@media print {
+  header.top, nav.bar, nav.toc, p.from, figure.anim .actl { display: none !important; }
+  svg.flow .tok, svg.flow .lit, svg.flow .ring, svg.flow .say { display: none; }
+  main.whole .slide { break-before: page; border-top: 0; }
+}
+/* the graphs of Tiles and Ratios, and the facts a reader sorts: bend-deck's css/graphs.css and css/deck.css, the rules this page lacked (2026-12-06) */
+:root { --h-mine: var(--wire); --h-other: #8A938B; --h-third: #C98A1B; --h-win: #2E8B57; --h-lose: #C0392B; --h-even: #9AA0A6; --h-open: #C25A2E; }
+@media (prefers-color-scheme: dark) {
+  :root { --h-other: #7F8791; --h-third: #E0B040; --h-win: #4CC38A; --h-lose: #E5604F; --h-even: #6F7682; --h-open: #E07A47; }
+}
+figure.versus p.key { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: .3rem 0 .2rem; font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+figure.versus p.key .sw { display: inline-block; width: 1.5rem; height: .7rem; border-radius: 3px; margin-left: .5rem; }
+figure.versus p.key .sw:first-child { margin-left: 0; }
+figure.versus p.key .mk { display: inline-flex; align-items: center; gap: .4rem; margin-right: .7rem; }
+figure.versus p.key .mk .sw { margin-left: 0; }
+figure.versus p.key .sw.mine { background: var(--wire); }
+figure.versus p.key .sw.other { background: var(--h-other); }
+figure.versus p.key .how { margin-left: .4rem; }
+.sw.h-mine, .h-mine .fill, .seg.h-mine, .tile.h-mine { background: var(--h-mine); }
+.sw.h-other, .h-other .fill, .seg.h-other, .tile.h-other { background: var(--h-other); }
+.sw.h-third, .h-third .fill, .seg.h-third, .tile.h-third { background: var(--h-third); }
+.sw.h-win, .h-win .fill, .seg.h-win, .tile.h-win { background: var(--h-win); }
+.sw.h-lose, .h-lose .fill, .seg.h-lose, .tile.h-lose { background: var(--h-lose); }
+.sw.h-even, .h-even .fill, .seg.h-even, .tile.h-even { background: var(--h-even); }
+.sw.h-open, .h-open .fill, .seg.h-open, .tile.h-open { background: var(--h-open); }
+/* many things of a few kinds (Tiles) */
+.tiles { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0 .5rem; }
+.tile { color: #fff; font-family: var(--mono); font-size: .72rem; font-weight: 600; padding: .28rem .5rem; border-radius: 4px; }
+.tile code { background: none; padding: 0; font-size: 1em; color: inherit; }
+/* wholes in parts (Shares): bend-deck's css/graphs.css, the rules this page lacked (2026-12-07) */
+.sh { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr 3.5rem; align-items: center; gap: .6rem; margin: .32rem 0; font-size: clamp(.82rem, .98vw, .95rem); }
+.sh .who { font-family: var(--mono); font-size: .8em; text-align: right; color: var(--muted); }
+.sh .strack { display: flex; height: 1.5rem; background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+.sh .seg { min-width: 0; overflow: hidden; color: #fff; font-family: var(--mono); font-size: .74rem; font-weight: 700; line-height: 1.5rem; text-align: center; white-space: nowrap; border-right: 1px solid var(--ground); }
+.sh .seg:last-child { border-right: 0; }
+.sh .val { font-family: var(--mono); font-size: .8em; color: var(--muted); }
+@media (max-width: 40rem) { .sh { grid-template-columns: 7rem 1fr 2.5rem; } }
+/* how many times better (Ratios) */
+figure.ratios p.key.ends { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr auto 1fr 4.5rem; gap: .6rem; }
+figure.ratios p.key.ends .lo { grid-column: 2; text-align: left; color: var(--h-lose); }
+figure.ratios p.key.ends .mid { grid-column: 3; }
+figure.ratios p.key.ends .hi { grid-column: 4; text-align: right; color: var(--h-win); }
+.rt { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr 1fr 4.5rem; align-items: center; column-gap: 0; margin: .12rem 0; font-size: clamp(.8rem, .95vw, .92rem); }
+.rt .who { padding-right: .6rem; }
+.rt .half { display: flex; height: .8rem; background: var(--code-bg); }
+.rt .half.l { justify-content: flex-end; border-radius: 3px 0 0 3px; border-right: 1px solid var(--ink); }
+.rt .half.r { border-radius: 0 3px 3px 0; }
+.rt .fill { display: block; height: 100%; min-width: 2px; }
+.rt .val { padding-left: .6rem; }
+.rt.h-win .val { color: var(--h-win); font-weight: 700; }
+.rt.h-lose .val { color: var(--h-lose); font-weight: 700; }
+.rt.h-even .val { color: var(--muted); }
+.rt .who { font-family: var(--mono); font-size: .8em; text-align: right; color: var(--muted); }
+.rt .val { font-family: var(--mono); font-size: .8em; }
+@media (max-width: 40rem) { .rt { grid-template-columns: 6rem 1fr 1fr 3.6rem; } }
+/* a rewrite (Morph): a text that changes a step at a time */
+svg.flow text.code { font-family: var(--mono); font-size: 16px; fill: var(--ink); white-space: pre; }
+svg.flow text.code .nw { fill: var(--wire); font-weight: 700; }
+svg.flow text.code .nx { fill: var(--hot); text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) {
+  svg.flow.morph .turn { display: none; }
+  svg.flow.morph .turn.last { display: inline; opacity: 1; }
+  svg.flow.morph .say.last { display: inline; opacity: 1; }
+}
+@media print {
+  svg.flow.morph .turn { display: none; }
+  svg.flow.morph .turn.last { display: inline; opacity: 1; }
+  svg.flow.morph .say.last { display: inline; opacity: 1; }
+}
+/* the facts a reader sorts (Facts) */
+.facts p.filter { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin: .4rem 0 .3rem; }
+.facts p.filter span { font-family: var(--mono); font-size: .78rem; color: var(--muted); margin-right: .2rem; }
+.facts p.filter button {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: .15rem .6rem;
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase;
+}
+.facts p.filter button.on { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; font-weight: 700; }
+.facts p.filter button.k-all { color: var(--ink); }
+.facts p.shown { font-family: var(--mono); font-size: .74rem; color: var(--muted); margin: 0 0 .4rem; }
+</style>
+</head>
+<body>
+<div id="root">
+<!--ssr-->
+</div>
+<script type="module">
+import App from "./App.bend";
+import { mount } from "../bend-frp/runtime.js";
+const root = document.getElementById("root");
+root.textContent = "";
+mount(App, root);
+</script>
+<script>
+// The animations' controls (Doc.bend's an.controls), a thin shim over the
+// SVG's own clock: Bend draws the diagram and its buttons; this pauses,
+// moves and resumes the clock, and keeps no state but where a step ends.
+// A figure says its steps, a step's ms and a turn's ms (data-*); this also
+// starts each turn again when one ends.
+(() => {
+  document.documentElement.classList.add("anim-js");
+  const stopAt = new WeakMap(); // svg -> ms on its clock where a step ends
+  const of = (fig) => ({
+    svg: fig.querySelector("svg.flow"),
+    n: +fig.dataset.steps, ms: +fig.dataset.stepMs, cyc: +fig.dataset.cycleMs,
+  });
+  // where the clock is: the start of this turn, and how far into it
+  const where = (p) => {
+    const t = p.svg.getCurrentTime() * 1000;
+    const base = Math.floor(t / p.cyc) * p.cyc;
+    return { base, pos: t - base, i: Math.min(Math.floor((t - base) / p.ms), p.n) };
+  };
+  // play from ms on, to `end` (or on, again and again, with none)
+  const run = (p, ms, end) => {
+    if (end == null) stopAt.delete(p.svg); else stopAt.set(p.svg, end);
+    p.svg.setCurrentTime(ms / 1000);
+    p.svg.unpauseAnimations();
+  };
+  // step j of this turn, played and then held at its end
+  const step = (p, base, j) => run(p, base + j * p.ms + 1, base + (j + 1) * p.ms - 60);
+  const act = {
+    restart: (p) => run(p, where(p).base + 1, null),
+    play: (p) => {
+      if (p.svg.animationsPaused()) { stopAt.delete(p.svg); p.svg.unpauseAnimations(); }
+      else { stopAt.delete(p.svg); p.svg.pauseAnimations(); }
+    },
+    next: (p) => { const w = where(p); step(p, w.base, w.i + 1 >= p.n ? 0 : w.i + 1); },
+    back: (p) => { const w = where(p); step(p, w.base, w.i >= p.n ? p.n - 1 : Math.max(w.i - 1, 0)); },
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("figure.anim .actl button[data-act]");
+    if (!b) return;
+    const p = of(b.closest("figure.anim"));
+    if (p.svg && act[b.dataset.act]) act[b.dataset.act](p);
+  });
+  // each frame: hold a step at its end, and show play/pause and the step
+  const tick = () => {
+    for (const fig of document.querySelectorAll("figure.anim")) {
+      const p = of(fig);
+      if (!p.svg || !p.n) continue;
+      const end = stopAt.get(p.svg);
+      if (end != null && !p.svg.animationsPaused() && p.svg.getCurrentTime() * 1000 >= end) {
+        p.svg.pauseAnimations();
+        p.svg.setCurrentTime(end / 1000);
+        stopAt.delete(p.svg);
+      }
+      // a turn played through begins again (a clock that begins at its
+      // own end, as SMIL allows, Chrome runs only once)
+      if (!p.svg.animationsPaused() && !stopAt.has(p.svg) && p.svg.getCurrentTime() * 1000 >= p.cyc) p.svg.setCurrentTime(0);
+      const paused = p.svg.animationsPaused() ? "1" : "";
+      if (fig.dataset.paused !== paused) fig.dataset.paused = paused;
+      const w = where(p);
+      const s = w.i >= p.n ? "step – / " + p.n : "step " + (w.i + 1) + " / " + p.n;
+      const at = fig.querySelector(".actl .at");
+      if (at && at.dataset.at !== s) at.dataset.at = s;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

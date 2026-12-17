@@ -1,0 +1,70 @@
+# newlang and telomare-laws, compared
+
+A bend-frp deck (14 slides, on [bend-deck](https://github.com/hhefesto/bend-deck))
+that sets [newlang](https://github.com/sfultong/newlang) (at e676e31) beside
+telomare-laws (at 76ecb5b): what the two share, where their cores differ
+(branching and repetition), and what carrying programs from one to the
+other shows. Every claim on a slide says what kind it is (proved, measured,
+tested, open) and where it comes from; `nix build .#claims` lists them.
+
+It is served at <https://newtel.hhefesto.dev>. It lives here, in `deck/` on
+the branch `telomare-laws-deck` of hhefesto/newlang, a fork of
+sfultong/newlang; the branch is newlang's master at e676e31 with this
+directory added and nothing else changed. The commands below are run in
+`deck/`.
+
+    nix build .#www      # the site (static files)
+    nix build .#frames   # every animation's frames and every computed table, as text
+    nix flake check      # proofs, modules, lawtext, www
+
+## The animations are computed
+
+The translations are bend-squares' (`bend-functor/examples/newtel`, at
+269e6b5): G takes telomare-laws' floor to newlang's core, and F(w) takes
+newlang to the floor at a fuel w. `Moves.bend` runs them a layer at a time
+and hands the frames to bend-deck's `Morph` block; no frame is written by
+hand.
+
+| slide | animation | what it shows | this deck's law for its end |
+| --- | --- | --- | --- |
+| 4 | `iter` | newlang's `Iter` on (3, 2): the input says how many turns | `iter_end` |
+| 4 | `twice` | the floor's `Twice{Twice{p}}` on 2: the text says how many runs | `twice_end` |
+| 5 | `gif` | G on `If{Left, Right, Drop}`: `cond`, arms swapped, then three `Iter`s | `g_if_end`, `g_if_done` |
+| 6 | `gtwice` | G on three `Twice`s: the text doubles at each | `g_twice_end`, `g_twice_done` |
+| 7 | `fiter` | F(2) on `Iter{Snd}`: a guarded step under two `Twice`s | `f_iter_end`, `f_iter_done` |
+| 8 | `cut` | F(1)'s loop on (1, 2) and on (3, 2): newlang's answer, then a cut one | `cut_end`, `cut_end_short`, `cut_is_cut`, `cut_answers`, `short_answers` |
+| 9 | `back` | `Twice{Left}` out through G and back through F(1): a `Then` returns | `back_end`, `back_done`, `back_text` |
+| 11 | `ladder` | how the languages sit: G lands, F(w) is turned back, fuelled newlang and the floor are equivalent | bend-functor's laws, named on the slide |
+
+`LAWS.bend` has 19 laws, each proved by computing (`PROOF.bend`; `bend
+PROOF.bend --verdict` prints ALL PROOFS CHECK): the deck's three (every
+claim sourced, every animation drawable, every page's address leads back
+to it) and the sixteen above. A law of the form `..._end` says the last
+frame is what `X.G`, `X.F`, `N.eval` or `T.mean` answers; `..._done` says
+no `G(...)`, `F(...)`, `cond`, `step` or `tower` is left in it. They are
+about the terms shown, not about every term: that every step of the
+stepper keeps G's answer, for all programs, is not proved.
+
+The tables on slides 6, 8 and 10 are computed too (`M.size.rows`,
+`M.cut.table`, `M.reach.rows`), when the deck is built.
+
+## What is whose
+
+- The 31 laws about G and F(w), up to adjunction, are bend-functor's
+  (`examples/newtel/LAWS.bend`, proved in its `PROOF.bend`). The check
+  `proofs` runs that proof again beside the deck's own, and `lawtext` finds
+  every line of the laws shown on slide 12 (`LawsCode.bend`) in that file.
+- What the deck says about the two projects beyond their cores (slides 2
+  and 13) is from reading and running both repositories on olimpo on
+  2026-12-16; the times on slide 13 are one run each.
+- `Morph`, the block the rewrites are drawn with, is bend-deck's (9dc1401).
+
+## Limits
+
+- Meaning only: neither language's cost laws are in the comparison.
+- The two languages here are bend-squares' copies of the two specs' terms
+  and meanings; newlang's compiler and telomare-laws' implementation are
+  tied to those specs by their own proofs and tests, not by this deck.
+- "newlang cut at w" is the example's own definition.
+- The site is `nix build .#www`, static files; enc's nginx on xty serves
+  them (the flake input `newtel-site`, this branch's `deck/`).
