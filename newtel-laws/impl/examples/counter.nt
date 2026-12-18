@@ -1,0 +1,6 @@
+; counter: the state is the total so far. Each input is added to it, and
+; the new total is both kept and answered.
+(step (total n)
+  (pair (+ total n) (+ total n)))
+
+(law add-sub (n) (= (- (+ n 1) 1) n))

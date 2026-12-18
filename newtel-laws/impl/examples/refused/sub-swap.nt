@@ -1,0 +1,2 @@
+; for every a and b: a - b = b - a. False, so not proved.
+(law sub-swap (a b) (= (- a b) (- b a)))

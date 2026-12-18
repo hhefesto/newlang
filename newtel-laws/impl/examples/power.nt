@@ -1,0 +1,11 @@
+; power: each input is a pair (base, n), the answer base to the n. The
+; state counts the inputs so far.
+;
+; The loop's body names `base`, which is outside the loop: a loop may.
+(step (count (base n))
+  (pair (+ count 1)
+    (right
+      (loop n (pair n 1) (k acc)
+        (if k
+          (pair 1 (pair (- k 1) (* acc base)))
+          (pair 0 (pair k acc)))))))

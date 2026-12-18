@@ -1,0 +1,3 @@
+; for every number n: (n - 1) + 1 = n. False at 0, so not proved: the
+; text is refused, with `law sub-add: not proved`.
+(law sub-add (n) (= (+ (- n 1) 1) n))

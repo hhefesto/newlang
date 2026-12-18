@@ -1,0 +1,7 @@
+; sumlist: each input is a list of numbers, the answer their sum. The
+; state is not used.
+(step (state xs)
+  (pair state (sum xs)))
+
+(law sum-nil () (= (sum []) 0))
+(law sum-one (n) (= (sum [n]) n))

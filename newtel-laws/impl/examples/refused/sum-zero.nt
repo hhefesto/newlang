@@ -1,0 +1,2 @@
+; for every list xs: the sum of xs is 0. False, so not proved.
+(law sum-zero (xs) (= (sum xs) 0))

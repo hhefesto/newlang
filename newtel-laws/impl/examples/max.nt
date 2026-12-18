@@ -1,0 +1,14 @@
+; max: each input is a list of numbers, the answer the largest of them
+; (0 for the empty list), by a loop over the list. The state is not used.
+;
+; The loop's state is (what is left of the list, the largest so far). Its
+; fuel is the length of the list: a turn takes one number off, so that
+; many turns are enough.
+(step (state xs)
+  (pair state
+    (right
+      (loop (length xs) (pair xs 0) (rest best)
+        (if rest
+          (let (x more) rest
+            (pair 1 (pair more (if (< best x) x best))))
+          (pair 0 (pair rest best)))))))

@@ -1,0 +1,17 @@
+; gcd: each input is a pair (a, b), the answer their greatest common
+; divisor, by Euclid's remainders. The state is not used.
+;
+; The loop's state is (x, y). A turn with y not 0 goes on with
+; (y, x % y); a turn with y = 0 stops, and x is the answer.
+;
+; The fuel: but for a first turn that only swaps, each turn takes x + y
+; to under two thirds of itself, so 2 * bits(a + b) + 2 turns are always
+; enough. The bound is that many turns' cost: it grows with the digits
+; of the input, not with its size.
+(step (state (a b))
+  (pair state
+    (left
+      (loop (+ (* 2 (bits (+ a b))) 2) (pair a b) (x y)
+        (if y
+          (pair 1 (pair y (% x y)))
+          (pair 0 (pair x y)))))))

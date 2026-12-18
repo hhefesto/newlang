@@ -1,0 +1,15 @@
+; Laws a text may state. Each is proved for every argument before the
+; text is accepted: `newtel laws.nt --check` prints `accepted`.
+
+; for every number n: (n + 1) - 1 = n
+(law add-sub (n) (= (- (+ n 1) 1) n))
+
+; the sum of the empty list is 0
+(law sum-nil () (= (sum []) 0))
+
+; for every number n: the sum of the list [n] is n
+(law sum-one (n) (= (sum [n]) n))
+
+; for every list xs: the length of xs with 1 added to each of its numbers
+; is the length of xs
+(law map-length (xs) (= (length (map xs x (+ x 1))) (length xs)))

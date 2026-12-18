@@ -1,0 +1,25 @@
+row counter 10: cost 5 3 ms 0 
+row counter 100: cost 5 3 ms 0 
+row counter 1000: cost 5 3 ms 0 
+row counter 10000: cost 5 3 ms 0 
+row counter 100000: cost 5 3 ms 0 
+row counter 1000000: cost 5 3 ms 0 
+row counter 10000000: cost 5 3 ms 0 
+row gcd 10: cost 141 31 ms 0 
+row gcd 15: cost 201 31 ms 0 
+row gcd 20: cost 261 31 ms 0 
+row gcd 25: cost 321 31 ms 0 
+row gcd 30: cost 381 31 ms 0 
+row gcdmod 10: cost 305 34 ms 0 
+row gcdmod 15: cost 455 34 ms 0 
+row gcdmod 20: cost 605 34 ms 0 
+row gcdmod 25: cost 755 34 ms 0 
+row gcdmod 30: cost 905 34 ms 0 
+row sumlist 3: cost 55 25 ms 0 
+row sumlist 10: cost 153 53 ms 0 
+row sumlist 100: cost 1413 413 ms 0 
+row sumlist 1000: cost 14013 4013 ms 1 
+row sumlist 10000: cost 140013 40013 ms 14 
+row loop 20000000: cost 160000007 9 ms 9042 
+row maptree 12 10000: cost 409657343 65536 ms 43810 
+row sumrange 12 10000: cost 493539323 65535 ms 52639 
