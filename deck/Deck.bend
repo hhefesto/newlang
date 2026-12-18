@@ -46,6 +46,7 @@ def s.title() -> D.Slide:
     D.P{"Both are point-free languages over binary trees with one leaf, made so that a program's time and space are bounded before it runs. Their cores share six forms and differ in two things: how a program branches, and how it repeats."},
     D.P{"This deck sets the two side by side, then carries programs from one to the other with two translations, G (telomare-laws' floor to newlang) and F(w) (newlang to the floor, at a fuel w). The animations are the translations and the programs themselves, run a step at a time."},
     D.P{"Two parts were added on 2026-12-17: newlang's surface language, the one its programs are written in (slides 14 to 17), and newlang's core written again in Bend, with its speed and its bounds set against the Haskell original's (slides 18 to 20). A third part, the same day: the same three programs run in telomare-laws, in newlang and in that Bend core, with their speed and their bounds side by side (slides 21 to 23)."},
+    D.P{"A fourth part, 2026-12-18: newtel, a language built from laws alone. Its laws were written first, in Bend, with the three's numbers as the ones to beat; an implementer that saw only those laws built it, proved all eighteen of them, and passed eight of the nine measured ones (slides 24 to 29)."},
     D.Cards{[
       D.Card{"6", "forms the two cores share: identity, the leaf, pairing, two projections, composition", D.KMeasured{}, src.both()},
       D.Card{"7 and 8", "forms in newlang's core and in telomare-laws' floor: `Iter` on one side, `If` and `Twice` on the other", D.KMeasured{}, src.both()},
@@ -414,6 +415,157 @@ def s.tbounds() -> D.Slide:
     D.Claim{D.KMeasured{}, "`nl` computes the same bounds, in every row where both answered, and is slower at it: 2 to 4 times under the reference model, and under digits its time grows with the numbers (6 s at a million, none in 60 s at ten million) where newlang's stays at 14 ms. The predictor's two native shortcuts are not ported.", src.cmp("bounds.tsv: bench.zsh compares the two bounds and would write DIFFER; nl_bound_s")},
     D.Claim{D.KOpen{}, "Not compared: seconds against seconds. telomare-laws states constants and newlang does not, so newlang's bound cannot be held to a clock here. And three small programs, each one loop, are not a survey: nothing here has branching data, trees, or work that `many` could split.", src.cmp("its README's limits")}]}
 
+# A fourth: newtel, built from its laws
+# -------------------------------------
+
+def src.meta(+what: String) -> String:
+  "newtel-laws/ on the branch newtel-laws of hhefesto/newlang, at e699ac5: " ++ what ++ "; olimpo (AMD Ryzen 7 3700X, 8 cores, 16 threads), 2026-12-18"
+
+def src.metalaws(+what: String) -> String:
+  "newtel-laws/README.md on the branch newtel-laws of hhefesto/newlang, at e699ac5: " ++ what ++ "; the three's numbers measured on olimpo, 2026-12-17"
+
+def k.five() -> List<&2, D.Mark>:
+  [D.Mark{D.HOther{}, "telomare-laws"}, D.Mark{D.HThird{}, "newlang, interpreter"}, D.Mark{D.HEven{}, "newlang, arena"}, D.Mark{D.HOpen{}, "nl"}, D.Mark{D.HWin{}, "newtel"}]
+
+def r.five(+task: String, +tel: U32, +int: U32, +arena: U32, +nl: U32, +nt: U32) -> D.Race:
+  D.Race{task, [D.Run{D.HOther{}, "telomare-laws", tel}, D.Run{D.HThird{}, "newlang, interpreter", int}, D.Run{D.HEven{}, "newlang, arena", arena}, D.Run{D.HOpen{}, "nl", nl}, D.Run{D.HWin{}, "newtel", nt}]}
+
+def k.ahead() -> List<&2, D.Mark>:
+  [D.Mark{D.HOther{}, "telomare-laws: its formula"}, D.Mark{D.HEven{}, "newlang, digits model"}, D.Mark{D.HOpen{}, "nl, digits model"}, D.Mark{D.HWin{}, "newtel: its bound"}]
+
+def r.ahead(+task: String, +tel: U32, +hdig: U32, +ndig: U32, +nt: U32) -> D.Race:
+  D.Race{task, [D.Run{D.HOther{}, "telomare-laws", tel}, D.Run{D.HEven{}, "newlang, digits", hdig}, D.Run{D.HOpen{}, "nl, digits", ndig}, D.Run{D.HWin{}, "newtel", nt}]}
+
+def s.meta() -> D.Slide:
+  D.Slide{"from its laws", "A fourth: newtel, built from its laws alone", [
+    D.P{"The three above were compared as they are. A fourth was then made from what the comparison showed: newtel. First its laws were written, in Bend: its core and what a run costs (`Spec.bend`), eighteen laws to prove (`LAWS.bend`), and nine to measure (M1 to M9 in its README), with the three's numbers from slides 18 to 23 as the ones to beat. Then an implementer was given those seven files and Bend's own guide, and nothing else, and built the language: a core, its bounds, a surface language and a command."},
+    D.Anim{"meta", 4n, 2n,
+      [D.Band{0n, 1n, "the laws, written first", D.ZDev{}}, D.Band{1n, 1n, "the implementer", D.ZStage{}}, D.Band{2n, 1n, "the gates", D.ZGate{}}, D.Band{3n, 1n, "what came out", D.ZProd{}}], [
+      D.Stop{0n, 0n, "README.md", "M1 to M9, measured", D.ZDev{}},
+      D.Stop{0n, 1n, "LAWS.bend", "18 laws over Spec.bend", D.ZDev{}},
+      D.Stop{1n, 0n, "impl/", "core, bounds, surface", D.ZStage{}},
+      D.Stop{1n, 1n, "PROOF.bend", "a def for each law", D.ZStage{}},
+      D.Stop{2n, 0n, "the judge", "25 rows, best of ten", D.ZGate{}},
+      D.Stop{2n, 1n, "--verdict", "ALL PROOFS CHECK", D.ZGate{}},
+      D.Stop{3n, 0n, "MEASURED.md", "8 of 9 pass", D.ZData{}},
+      D.Stop{3n, 1n, "newtel-laws", "a branch of hhefesto/newlang", D.ZProd{}}], [
+      D.Hop{0n, 2n, "laws", "The implementer reads the seven files and `bend guide`, nothing else: not newlang, not telomare-laws, not nl. It may write only in impl/ and PROOF.bend.", D.Lands{}},
+      D.Hop{1n, 3n, "laws", "PROOF.bend imports LAWS.bend and proves each law with a def of its name, about the code in impl/.", D.Lands{}},
+      D.Hop{3n, 5n, "proofs", "`bend PROOF.bend --verdict` prints ALL PROOFS CHECK: all eighteen, no `@unsafe`, no foreign code behind a law's names.", D.Lands{}},
+      D.Hop{2n, 4n, "build", "impl/build.sh builds the judge from Judge.bend, and newtel's own command; the judge runs the 25 rows of the README, one timed run at a time.", D.Lands{}},
+      D.Hop{4n, 6n, "M6", "Sixteen threads against one must be 8 times faster on the two programs that split; they are 6.05 and 6.13. Turned back, recorded, and not weakened (slide 28).", D.Refused{}},
+      D.Hop{5n, 7n, "push", "With the proofs checked and the seven files' hashes unchanged, the work was committed and pushed as the branch newtel-laws.", D.Lands{}}],
+      src.meta("README.md, impl/MEASURED.md, the log of the branch (9489519, e699ac5)")},
+    D.Claim{D.KProved{}, "All eighteen laws are proved of the implementation that was built: `bend PROOF.bend --verdict` prints ALL PROOFS CHECK, with no `@unsafe` in PROOF.bend or impl/.", src.meta("PROOF.bend (9843 lines) and LAWS.bend; Bend 2.0.39, as its flake.nix pins it")},
+    D.Claim{D.KMeasured{}, "Eight of the nine measured laws pass. M6, sixteen threads against one, fails: 6.05 and 6.13 times, against 8.", src.meta("impl/MEASURED.md")},
+    D.Claim{D.KTested{}, "The seven files of laws are as they were written: their sha256 sums were checked before each of the two commits.", src.meta("sha256sum -c of Spec.bend, LAWS.bend, Bench.bend, Judge.bend, README.md, flake.nix, flake.lock")},
+    D.Note{"newtel was measured on 2026-12-18, the three on 2026-12-17, on the same machine. This diagram is written by hand from the branch's files; its stops and hops are not computed."}]}
+
+def s.mlaws() -> D.Slide:
+  D.Slide{"from its laws", "What is proved, and what is measured", [
+    D.P{"What Bend can state is proved: eighteen laws about answers, costs and bounds. What it cannot (speed, memory, threads, a session with the world) is measured by the judge against the README's numbers."},
+    D.Tiles{[D.Mark{D.HThird{}, "proved in Bend"}, D.Mark{D.HWin{}, "measured: pass"}, D.Mark{D.HLose{}, "measured: fail"}], [
+      D.Tile{D.HThird{}, "`whole`"}, D.Tile{D.HThird{}, "`number`"}, D.Tile{D.HThird{}, "`pair`"}, D.Tile{D.HThird{}, "`length`"}, D.Tile{D.HThird{}, "`total`"}, D.Tile{D.HThird{}, "`one`"},
+      D.Tile{D.HThird{}, "`many`"}, D.Tile{D.HThird{}, "`steps`"}, D.Tile{D.HThird{}, "`cells`"}, D.Tile{D.HThird{}, "`closed`"}, D.Tile{D.HThird{}, "`ahead`"}, D.Tile{D.HThird{}, "`time`"},
+      D.Tile{D.HThird{}, "`space`"}, D.Tile{D.HThird{}, "`flat`"}, D.Tile{D.HThird{}, "`exact_time`"}, D.Tile{D.HThird{}, "`exact_space`"}, D.Tile{D.HThird{}, "`lawful`"}, D.Tile{D.HThird{}, "`bounded`"},
+      D.Tile{D.HWin{}, "M1 the same answers"}, D.Tile{D.HWin{}, "M2 a bound on every row"}, D.Tile{D.HWin{}, "M3 the bound is close"}, D.Tile{D.HWin{}, "M4 the bound is cheap"}, D.Tile{D.HWin{}, "M5 one core is fast"},
+      D.Tile{D.HLose{}, "M6 many cores, 8 times"}, D.Tile{D.HWin{}, "M7 bounds are real"}, D.Tile{D.HWin{}, "M8 a program in the world"}, D.Tile{D.HWin{}, "M9 laws are checked"}],
+      src.meta("PROOF.bend --verdict; impl/MEASURED.md, its table of verdicts")},
+    D.Tbl{["law", "what it says"], [
+      ["`whole`", "Every datum can be kept as the implementation keeps data, and nothing is lost."],
+      ["`number`, `pair`, `length`", "A number made at once is the number; a pair is the pair of its data; a value read as a number is its right spine, counted."],
+      ["`total`, `one`, `many`", "Every term answers every datum; on one core it answers what it means; on every core the same."],
+      ["`steps`, `cells`", "The steps and cells the implementation counts are the run's: none added, none left out."],
+      ["`closed`, `ahead`", "A bound is a term with no loop, and computing it takes no more steps than its text is long, whatever the datum."],
+      ["`time`, `space`", "No run takes more steps, or holds more cells, than its bound says."],
+      ["`flat`, `exact_time`, `exact_space`", "A term with no loop always has a bound, and it is exact: the very steps and cells of the run."],
+      ["`lawful`, `bounded`", "A law stated in an accepted text of the surface language is true of every datum, and the step of an accepted text has a bound."]],
+      src.metalaws("its table of laws")},
+    D.Claim{D.KOpen{}, "A term with loops may have no bound, and is then refused: not every term can have one, since a bound has no loop and some costs grow faster than any loop-free term can count. Which programs must have one is said by the measured laws (M2), not proved.", src.metalaws("The laws")}]}
+
+def s.mspeed() -> D.Slide:
+  D.Slide{"from its laws", "Speed: newtel beside the three", [
+    D.P{"The largest row of each of the three programs, whole process, wall time: newtel's the best of ten, the three's the best of three. Shorter is faster."},
+    D.Runs{k.five(), [
+      r.five("counter: add 10 000 000", 1666700, 4600, 6100, 3400, 2700),
+      r.five("gcd of 1 346 269 and 832 040", 471600, 4900, 6500, 5400, 2770),
+      r.five("sumlist: 10 000 numbers of 1 000 (newlang's interpreter: none in 60 s)", 1616800, 0, 6800, 1149800, 6490)],
+      src.meta("impl/MEASURED.md, `judge one ... +RTS --threads 1`; the three's from compare/speed.tsv (slide 22)")},
+    D.P{"newtel against the best of the three on the row, whichever it was (M5): to the right, newtel faster."},
+    D.Ratios{"newtel faster", "the best of the three faster", [
+      D.Ratio{"counter 10", 131}, D.Ratio{"counter 100", 111}, D.Ratio{"counter 10 000 000", 126}, D.Ratio{"gcd 10", 125}, D.Ratio{"gcd 30", 177}, D.Ratio{"sumlist 1 000", 141}, D.Ratio{"sumlist 10 000", 105}, D.Ratio{"loop 20 000 000", 1690}],
+      src.meta("impl/MEASURED.md (one wall) against the README's M5 table (today's best, ms): 3.3/2.52, 2.8/2.53, 3.4/2.70, 3.2/2.55, 4.9/2.77, 4.5/3.19, 6.8/6.49, 1170/69.24")},
+    D.Claim{D.KMeasured{}, "On one thread newtel is within the limit on all 25 rows: 2.52 to 3.19 ms where the limit is 5, 6.49 ms on sumlist 10 000 (newlang's arena: 6.8), 69 ms for 20 million turns of a loop (newlang: 1170, nl: 3200), and 214 and 254 ms for the two programs that split, held to 3000 and 3600.", src.meta("impl/MEASURED.md, M5")},
+    D.Claim{D.KMeasured{}, "Its numbers stay at the process's start where telomare-laws' grow with them: a number is one cell, not a spine of that many pairs.", src.meta("impl/MEASURED.md, the rows; telomare-laws from compare/speed.tsv")},
+    D.Claim{D.KOpen{}, "Not the same work to the letter: the three's sessions read their input as text, and `judge` builds its input inside the process. newtel's own command, which reads text, answered the README's sessions of counter, gcd and sumlist in 2.83, 2.98 and 2.82 ms (M8, slide 29).", src.metalaws("M5")},
+    D.Note{"The register loops' times moved with where the C compiler placed them: code that those runs never execute made `one maptree` take 250 ms instead of 213, until two constructors were moved. The numbers here are of the build delivered."}]}
+
+def s.mbounds() -> D.Slide:
+  D.Slide{"from its laws", "The bound: known in 3 ms, and the run's own", [
+    D.P{"newtel finds a step's bound without running it: it runs the step on the shapes of its datum, a run whose own cost the law `ahead` keeps to the length of the bound's text. What it costs to know the bound of the largest row (whole process; 0 is none within a minute):"},
+    D.Runs{k.ahead(), [
+      r.ahead("counter: add 10 000 000 (nl: none)", 484000, 13900, 0, 2670),
+      r.ahead("gcd of 1 346 269 and 832 040", 105000, 42300, 19322000, 2860),
+      r.ahead("sumlist: 10 000 numbers (nl: none)", 433000, 2281000, 0, 4250)],
+      src.meta("impl/MEASURED.md, `judge bound ... +RTS --threads 1`, wall; the three's from the README's M4 table")},
+    D.P{"How much of the bound the run used. Every bar is one bound, as long as the others, cut where the run ended."},
+    D.Shares{[D.Mark{D.HWin{}, "used by the run"}, D.Mark{D.HOpen{}, "bounded, not used"}], [
+      sh.used("newtel, gcd 30: steps", 381, 0),
+      sh.used("newlang, digits model, gcd 30: steps", 6226, 660),
+      sh.used("newtel, sumlist 1 000: steps", 14013, 0),
+      sh.used("newlang, digits model, sumlist 1 000: steps", 80008, 20020),
+      sh.used("newtel, gcd 15: steps", 201, 12),
+      sh.used("newtel, gcdmod 10: steps (a loop inside Euclid's)", 305, 10312),
+      sh.used("telomare-laws, gcd written `^ 32`: milliseconds taken, of those promised", 472, 15032354)],
+      src.meta("impl/MEASURED.md, M3 (bound and cost); newlang's and telomare-laws' from the README's M3 table and compare/bounds.tsv (slide 23)")},
+    D.Claim{D.KProved{}, "A bound is a term with no loop (`closed`), computing it takes no more steps than its text is long (`ahead`), and no run goes past it in steps or cells (`time`, `space`). A term with no loop always has one, and it is exact (`flat`, `exact_time`, `exact_space`).", src.meta("PROOF.bend --verdict, ALL PROOFS CHECK")},
+    D.Claim{D.KMeasured{}, "On the 20 rows held to a ratio the bound is the counted run to the step on all but two (gcd 15: 1.060, gcd 25: 1.037), and its cells to within 8%. The ratios to beat were newlang's under digits, its closest: 1.02 to 1.25 in steps, 1.18 to 1.46 in cells.", src.meta("impl/MEASURED.md, M3")},
+    D.Claim{D.KMeasured{}, "gcdmod is where the bound is far: 34.8 times the steps at K = 10, 4451 at 20, 558 418 at 30. Its inner loop's fuel is the dividend and its turns are the quotient, which nothing that does not run the loop can know; the README holds it to no ratio.", src.meta("impl/MEASURED.md, M3")},
+    D.Claim{D.KMeasured{}, "Knowing the bound costs `ms 0` or `ms 1` inside the process on the 23 chain rows, and does not grow with the input; on maptree 10 ms against 220 for the run. The first measure was 22 ms, over its limit of 20.9; the run on shapes was then made to analyse a term once for both halves of a `Both`, the same bound to the step, the sharing proved.", src.meta("impl/MEASURED.md, M4")},
+    D.Claim{D.KMeasured{}, "The bounds are real against telomare-laws' constants: every run within 5 ms + 100 ns a step, and in 8 MB + 64 bytes a cell (maptree: 5108 kB against 12 194).", src.meta("impl/MEASURED.md, M7")}]}
+
+def s.mcores() -> D.Slide:
+  D.Slide{"from its laws", "Many cores: six times, and this machine's ceiling", [
+    D.P{"Two programs split: `maptree 12 10000` and `sumrange 12 10000`, trees of `Both`s twelve deep whose 4096 leaves each run a loop of about ten thousand turns. M6 asks sixteen threads to be 8 times faster than one, whole process."},
+    D.Runs{[D.Mark{D.HOther{}, "`judge one`, 1 thread"}, D.Mark{D.HWin{}, "`judge many`, 16 threads"}], [
+      D.Race{"maptree 12 10000", [D.Run{D.HOther{}, "one, 1 thread", 213680}, D.Run{D.HWin{}, "many, 16 threads", 35330}]},
+      D.Race{"sumrange 12 10000", [D.Run{D.HOther{}, "one, 1 thread", 253680}, D.Run{D.HWin{}, "many, 16 threads", 41390}]}],
+      src.meta("impl/MEASURED.md, M6")},
+    D.P{"`judge many` inside the process, against itself on one thread, as threads are added (best of five):"},
+    D.Ratios{"faster than one thread", "slower", [
+      D.Ratio{"maptree, 2 threads", 192}, D.Ratio{"maptree, 4", 354}, D.Ratio{"maptree, 8", 633}, D.Ratio{"maptree, 12", 653}, D.Ratio{"maptree, 16", 653},
+      D.Ratio{"sumrange, 2 threads", 195}, D.Ratio{"sumrange, 4", 365}, D.Ratio{"sumrange, 8", 646}, D.Ratio{"sumrange, 12", 630}, D.Ratio{"sumrange, 16", 663}],
+      src.meta("impl/MEASURED.md, M6: `ms` 209, 109, 59, 33, 32, 32 (maptree) and 252, 129, 69, 39, 40, 38 (sumrange) on 1, 2, 4, 8, 12, 16 threads")},
+    D.Tbl{["how many copies of `judge one maptree 12 10000` at once", "ms each"], [
+      ["1, pinned to one CPU", "214"],
+      ["8, one a core", "218 to 228"],
+      ["2, on the two threads of one core", "428 and 429"],
+      ["16, on all 16 CPUs", "429 to 477"]],
+      src.meta("impl/MEASURED.md, M6: why 8 is out of reach")},
+    D.Claim{D.KMeasured{}, "M6 fails on its ratio: 6.05 on maptree and 6.13 on sumrange, against 8. Its other parts pass: `many` on one thread is within 1.1 times `one`, and on the 23 chain rows sixteen threads cost nothing (the largest gap 7.05 ms against 6.49).", src.meta("impl/MEASURED.md, M6")},
+    D.Claim{D.KMeasured{}, "8 is out of this machine's reach on these loops. It has 8 cores; a core's second thread adds nothing to a loop in registers (two copies on one core run half as fast each), so sixteen copies do 16 * 214 / 477 = 7.2 times the work of one. Bend's own tree of 4096 parallel calls, with no newtel in it, reaches the same 7.2.", src.meta("impl/MEASURED.md, M6")},
+    D.Claim{D.KDecided{}, "Accepted as unreachable on this machine and recorded so; M6 stays failed, and the law is not changed.", src.meta("impl/MEASURED.md, M6; decided 2026-12-18")},
+    D.Claim{D.KOpen{}, "Not measured: a machine with more than 8 cores. The README's ceiling of about 12 times was measured on work whose second hardware threads help; these loops' are not.", src.meta("impl/MEASURED.md, M6")}]}
+
+def s.mworld() -> D.Slide:
+  D.Slide{"from its laws", "What you write in newtel, and the laws it checks", [
+    D.P{"newtel's surface language is the implementer's own design: a step from a state and an input to a new state and an answer, loops that say their fuel, and laws. gcd, as it was given to the judge:"},
+    D.Pre{"; The loop's state is (x, y). A turn with y not 0 goes on with\n; (y, x % y); a turn with y = 0 stops, and x is the answer.\n; The fuel: 2 * bits(a + b) + 2 turns are always enough.\n(step (state (a b))\n  (pair state\n    (left\n      (loop (+ (* 2 (bits (+ a b))) 2) (pair a b) (x y)\n        (if y\n          (pair 1 (pair y (% x y)))\n          (pair 0 (pair x y)))))))"},
+    D.Tbl{["program", "lines out (the README's)", "on 16 threads", "the bound of each step, with `--bound` (steps cells)", "whole session"], [
+      ["counter", "5 12 12 312 4312 4324 1004324", "the same", "11 8; 11 10; 11 9; 11 10; 11 10; 11 10; 11 10", "2.83 ms"],
+      ["gcd", "21 1 5 5 12 0 1 1 1 1", "the same", "369 39; 201 39; 145 32; 145 36; 201 39; 61 32; 341 39; 397 39; 369 39; 481 39", "2.98 ms"],
+      ["sumlist", "6 0 210 7 3000 5", "the same", "55 27; 13 15; 97 39; 55 23; 55 27; 27 19", "2.82 ms"]],
+      src.meta("impl/MEASURED.md, M8: `impl/bin/newtel impl/examples/P.nt < impl/examples/lines/P.in`")},
+    D.Tbl{["law, in newtel", "printed", "status"], [
+      ["`(law add-sub (n) (= (- (+ n 1) 1) n))`, `sum-nil`, `sum-one`, `map-length`", "`accepted`", "0"],
+      ["`(law sub-add (n) (= (+ (- n 1) 1) n))`: false at 0", "`newtel: refused: law sub-add: not proved`", "1"],
+      ["`(law sub-swap (a b) (= (- a b) (- b a)))`", "`newtel: refused: law sub-swap: not proved`", "1"],
+      ["`(law sum-zero (xs) (= (sum xs) 0))`", "`newtel: refused: law sum-zero: not proved`", "1"]],
+      src.meta("impl/MEASURED.md, M9: `impl/bin/newtel ... --check`")},
+    D.Claim{D.KProved{}, "No law is tried on examples: a text is accepted when rewriting makes each law's two sides the same expression, and that this means the law holds for every argument is the law `lawful`. An accepted text's step has a bound (`bounded`).", src.meta("PROOF.bend --verdict; impl/MEASURED.md, M8 and M9")},
+    D.Claim{D.KMeasured{}, "A number it cannot hold stops the command with a message and status 1, and no answer: tried with a number past 2^48 in the input, and with a sum past it. Bend holds a `Nat` in 48 bits, and since a pair carries its nodes the counter stops from a total of 2^47.", src.meta("impl/MEASURED.md, M8")},
+    D.Claim{D.KOpen{}, "Which true laws rewriting cannot reach, and so refuses, was not looked for.", src.metalaws("What the laws leave open")}]}
+
 def s.take() -> D.Slide:
   D.Slide{"what follows", "What each could take from the other", [
     D.Ul{[
@@ -421,6 +573,7 @@ def s.take() -> D.Slide:
       "telomare-laws from newlang: integer numerals and a typed surface, the other two gaps on its side.",
       "newlang from telomare-laws: bounds from the input's size alone, proofs about the real implementation rather than a model of it, and the one = many = gpu laws.",
       "From the runs (slides 21 to 23): telomare-laws' bound is nearly free to know and comes in seconds, but it counts the turns the text allows, which here is 2^32 for a run of milliseconds. newlang's follows the input to within a fifth, and costs a run of its own that can be thousands of times the step's. A bound from the input's size alone that is as close as the predictor's is what neither has.",
+      "From newtel (slides 24 to 29): a bound found without running the step, on its datum's shapes, proved to hold and exact on terms with no loop; on the rows measured it is the counted run to within 6% in steps and costs a process's start to know. It is far only where a loop's turns come from what an inner loop computes (gcdmod). Built from laws by an implementer that saw nothing else, and as fast as the best of the three or faster on every row the three ran.",
       "Both, from this comparison: for programs that state their fuel, the two cores translate into each other with nothing lost in meaning. That is the part of a shared back end these laws cover; costs are not in them."]},
     D.Facts{[
       D.Fact{D.KProved{}, "The floor embeds in newlang, exactly.", src.law("sq.G")},
@@ -435,7 +588,8 @@ def s.take() -> D.Slide:
       D.Link{"newlang", "https://github.com/sfultong/newlang"},
       D.Link{"bend-squares, with examples/newtel", "https://github.com/hhefesto/bend-squares"},
       D.Link{"Telomare from its laws", "https://telomare-laws.hhefesto.dev"},
+      D.Link{"newtel, from its laws (the branch newtel-laws)", "https://github.com/hhefesto/newlang/tree/newtel-laws/newtel-laws"},
       D.Link{"bend-deck", "https://github.com/hhefesto/bend-deck"}]}]}
 
 def deck() -> List<&2, D.Slide>:
-  [s.title(), s.share(), s.cores(), s.turns(), s.branch(), s.gtwice(), s.fiter(), s.cut(), s.back(), s.reach(), s.ladder(), s.levels(), s.beyond(), s.surface(), s.boundary(), s.oblig(), s.recur(), s.nl(), s.speed(), s.bounds(), s.three(), s.tspeed(), s.tbounds(), s.take()]
+  [s.title(), s.share(), s.cores(), s.turns(), s.branch(), s.gtwice(), s.fiter(), s.cut(), s.back(), s.reach(), s.ladder(), s.levels(), s.beyond(), s.surface(), s.boundary(), s.oblig(), s.recur(), s.nl(), s.speed(), s.bounds(), s.three(), s.tspeed(), s.tbounds(), s.meta(), s.mlaws(), s.mspeed(), s.mbounds(), s.mcores(), s.mworld(), s.take()]

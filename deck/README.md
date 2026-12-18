@@ -1,6 +1,6 @@
 # newlang and telomare-laws, compared
 
-A bend-frp deck (24 slides, on [bend-deck](https://github.com/hhefesto/bend-deck))
+A bend-frp deck (30 slides, on [bend-deck](https://github.com/hhefesto/bend-deck))
 that sets [newlang](https://github.com/sfultong/newlang) (at e676e31) beside
 telomare-laws (at 76ecb5b): what the two share, where their cores differ
 (branching and repetition), and what carrying programs from one to the
@@ -17,6 +17,15 @@ newlang's programs written again in telomare-laws' language and run in
 telomare-laws, newlang and `nl`, with graphs of their speed, of what a
 bound costs to know in each, and of how much of it a run uses
 (`compare/` on this branch).
+
+A fourth part, 2026-12-18 (slides 24 to 29): newtel, a language built
+from laws alone (`newtel-laws/` on the branch `newtel-laws` of
+hhefesto/newlang, at e699ac5). Its laws were written first, in Bend, with
+the three's numbers as the ones to beat; an implementer that saw only
+them built it. The slides show how (a diagram), what is proved and what
+measured (tiles), its speed and its bounds beside the three's, its
+threads (M6, which fails on this machine and why), and its surface
+language with the laws it checks.
 
 It is served at <https://newtel.hhefesto.dev>. It lives here, in `deck/` on
 the branch `telomare-laws-deck` of hhefesto/newlang, a fork of
@@ -49,6 +58,7 @@ hand.
 | 8 | `cut` | F(1)'s loop on (1, 2) and on (3, 2): newlang's answer, then a cut one | `cut_end`, `cut_end_short`, `cut_is_cut`, `cut_answers`, `short_answers` |
 | 9 | `back` | `Twice{Left}` out through G and back through F(1): a `Then` returns | `back_end`, `back_done`, `back_text` |
 | 11 | `ladder` | how the languages sit: G lands, F(w) is turned back, fuelled newlang and the floor are equivalent | bend-functor's laws, named on the slide |
+| 24 | `meta` | how newtel was made: the laws, the implementer, the two gates (the proofs, the judge), M6 turned back, the branch | none: a diagram written by hand from the branch's files |
 
 `LAWS.bend` has 19 laws, each proved by computing (`PROOF.bend`; `bend
 PROOF.bend --verdict` prints ALL PROOFS CHECK): the deck's three (every
@@ -82,6 +92,12 @@ The tables on slides 6, 8 and 10 are computed too (`M.size.rows`,
   2026-12-17, best of 3), and its check `tel-parity` (39 answers the
   same). The graphs are bend-deck's `Runs`, `Ratios` and `Shares`; their
   numbers are copied onto the slides by hand, not computed when the deck
+  is built.
+- The numbers on slides 24 to 29 are newtel-laws' `impl/MEASURED.md`
+  (olimpo, 8 cores and 16 threads, 2026-12-18, best of ten) and, for
+  the three, its README's tables (2026-12-17, best of three); its 18
+  laws are proved by its `PROOF.bend` (`--verdict`: ALL PROOFS CHECK).
+  They are copied onto the slides by hand, not computed when the deck
   is built.
 - The numbers on slides 18 to 20 are `bend/`'s: `bend/test/bench.tsv` and
   `bend/test/bench2.tsv` (olimpo, 16 cores, 2026-12-17, best of 3), its
