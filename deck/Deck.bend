@@ -46,7 +46,7 @@ def s.title() -> D.Slide:
     D.P{"Both are point-free languages over binary trees with one leaf, made so that a program's time and space are bounded before it runs. Their cores share six forms and differ in two things: how a program branches, and how it repeats."},
     D.P{"This deck sets the two side by side, then carries programs from one to the other with two translations, G (telomare-laws' floor to newlang) and F(w) (newlang to the floor, at a fuel w). The animations are the translations and the programs themselves, run a step at a time."},
     D.P{"Two parts were added on 2026-12-17: newlang's surface language, the one its programs are written in (slides 14 to 17), and newlang's core written again in Bend, with its speed and its bounds set against the Haskell original's (slides 18 to 20). A third part, the same day: the same three programs run in telomare-laws, in newlang and in that Bend core, with their speed and their bounds side by side (slides 21 to 23)."},
-    D.P{"A fourth part, 2026-12-18: newtel, a language built from laws alone. Its laws were written first, in Bend, with the three's numbers as the ones to beat; an implementer that saw only those laws built it, proved all eighteen of them, and passed eight of the nine measured ones (slides 24 to 29)."},
+    D.P{"A fourth part, 2026-12-18: newtel, a language built from laws alone. Its laws were written first, in Bend, with the three's numbers as the ones to beat; an implementer that saw only those laws built it, proved all eighteen of them, and passed eight of the nine measured ones (slides 24 to 31). Its core is set beside the others form by form on slides 25 and 26."},
     D.Cards{[
       D.Card{"6", "forms the two cores share: identity, the leaf, pairing, two projections, composition", D.KMeasured{}, src.both()},
       D.Card{"7 and 8", "forms in newlang's core and in telomare-laws' floor: `Iter` on one side, `If` and `Twice` on the other", D.KMeasured{}, src.both()},
@@ -453,13 +453,70 @@ def s.meta() -> D.Slide:
       D.Hop{1n, 3n, "laws", "PROOF.bend imports LAWS.bend and proves each law with a def of its name, about the code in impl/.", D.Lands{}},
       D.Hop{3n, 5n, "proofs", "`bend PROOF.bend --verdict` prints ALL PROOFS CHECK: all eighteen, no `@unsafe`, no foreign code behind a law's names.", D.Lands{}},
       D.Hop{2n, 4n, "build", "impl/build.sh builds the judge from Judge.bend, and newtel's own command; the judge runs the 25 rows of the README, one timed run at a time.", D.Lands{}},
-      D.Hop{4n, 6n, "M6", "Sixteen threads against one must be 8 times faster on the two programs that split; they are 6.05 and 6.13. Turned back, recorded, and not weakened (slide 28).", D.Refused{}},
+      D.Hop{4n, 6n, "M6", "Sixteen threads against one must be 8 times faster on the two programs that split; they are 6.05 and 6.13. Turned back, recorded, and not weakened (slide 30).", D.Refused{}},
       D.Hop{5n, 7n, "push", "With the proofs checked and the seven files' hashes unchanged, the work was committed and pushed as the branch newtel-laws.", D.Lands{}}],
       src.meta("README.md, impl/MEASURED.md, the log of the branch (9489519, e699ac5)")},
     D.Claim{D.KProved{}, "All eighteen laws are proved of the implementation that was built: `bend PROOF.bend --verdict` prints ALL PROOFS CHECK, with no `@unsafe` in PROOF.bend or impl/.", src.meta("PROOF.bend (9843 lines) and LAWS.bend; Bend 2.0.39, as its flake.nix pins it")},
     D.Claim{D.KMeasured{}, "Eight of the nine measured laws pass. M6, sixteen threads against one, fails: 6.05 and 6.13 times, against 8.", src.meta("impl/MEASURED.md")},
     D.Claim{D.KTested{}, "The seven files of laws are as they were written: their sha256 sums were checked before each of the two commits.", src.meta("sha256sum -c of Spec.bend, LAWS.bend, Bench.bend, Judge.bend, README.md, flake.nix, flake.lock")},
     D.Note{"newtel was measured on 2026-12-18, the three on 2026-12-17, on the same machine. This diagram is written by hand from the branch's files; its stops and hops are not computed."}]}
+
+def src.ast(+what: String) -> String:
+  "newtel-laws/Spec.bend at e699ac5 (type T, type Op, mean.go, time.go); newlang's src/Core/Term.hs, Library.hs (Code, compile) and Eval.hs (runRepeat) at e676e31; `nl`'s bend/Core.bend and telomare-laws' Spec.bend at the commits of slide 2: " ++ what
+
+def s.mast() -> D.Slide:
+  D.Slide{"from its laws", "newtel's core beside the others, form by form", [
+    D.P{"newtel's core has ten forms. Six are the six all of them share. The other four: `If` is the floor's; `Iter` and `Prim` are in neither language's text, but in the code newlang's host prepares a term into before it runs it (`nl` prepares the same code); and `Lit` is a number in one form, as the host holds one in one cell."},
+    D.Tbl{["meaning", "telomare-laws' floor", "newlang (and `nl`)", "what newlang's host runs (and `nl`)", "newtel"], [
+      ["identity", "`Same`", "`Id`", "`KId` (an empty `KSeq`)", "`Same`"],
+      ["the constant leaf", "`Drop`", "`Zero`", "`KZero`", "`Drop`"],
+      ["projections", "`Left`, `Right`", "`Fst`, `Snd`", "`KFst`, `KSnd`", "`Left`, `Right`"],
+      ["pairing", "`Both{p, q}`", "`Pair f g`", "`KPair`", "`Both{p, q}`"],
+      ["composition", "`Then{p, q}`", "`Comp f g`", "`KSeq` (`KThen` in `nl`)", "`Then{p, q}`"],
+      ["branching", "`If{t, p, q}`", "none: `cond`, derived from three `Iter`s", "two `KRepeat`s, the test's answer their counter", "`If{c, p, q}`: only the arm chosen runs and is charged"],
+      ["repetition", "`Twice{p}`: the turns are in the text", "`Iter f`: a turn for each pair of a counter in the input", "`KRepeat h`: a turn for each pair of the counter, and h's answer may end the loop", "`Iter{h}`: `KRepeat`, as a form of the language"],
+      ["a number n", "n pairs, written out", "n pairs, written out: 2n + 1 forms", "a value `N{n}`: one cell", "`Lit{n}`: one form, one cell"],
+      ["arithmetic", "loops of `Twice`", "library terms: add is 45 forms", "`KPrim`: the library's terms, found in the text and run natively", "`Prim{o}`: one form, one step"],
+      ["forms", "8", "7", "7 (8 in `nl`), and 6 primitives", "10, and 9 operations"]],
+      src.ast("the forms of each language's type of terms")},
+    D.Pre{"# newtel (newtel-laws/Spec.bend)           # what newlang's host runs (nl: bend/Core.bend)\ntype T is Data:                            type Code is Data:\n  Same{}                                     KId{}\n  Drop{}                                     KZero{}\n  Left{}                                     KFst{}\n  Right{}                                    KSnd{}\n  Both{p: T, q: T}                           KPair{+f: Code, +g: Code}\n  Then{p: T, q: T}                           KThen{+f: Code, +g: Code}\n  If{c: T, p: T, q: T}                       # none: two KRepeats\n  Iter{h: T}                                 KRepeat{+h: Code}\n  Lit{k: Nat}                                # none: n KPairs deep\n  Prim{o: Op}                                KPrim{p: Prim}\n\ntype Op is Data:                           type Prim is Data:\n  Add{} Sub{} Mul{} Div{} Lt{} Eq{}          PAdd{} PMonus{} PMul{} PDivmod{} PLt{} PEq{}\n  Bits{} Nodes{} Cells{}                     # none: the sizes are not in newlang's library"},
+    D.Note{"The two types are shown in newtel's order; `nl`'s lists the same forms in another. The data is the same in all four: one atom and one pair, and the number n is the atom under n pairs."}]}
+
+def s.mfrom() -> D.Slide:
+  D.Slide{"from its laws", "Where each new form comes from", [
+    D.P{"newlang keeps its text to seven forms and recovers branching, loops that stop and arithmetic as patterns: `cond` and `Repeat` are written with `Iter`, and add, mul and the rest are library terms. Its host undoes part of that before it runs a term: a branch becomes two `KRepeat`s, and with intrinsics on, a library term it recognizes becomes a `KPrim`. newtel writes those forms in the language itself, where its laws and its bound can see them."},
+    D.Anim{"ast", 4n, 5n,
+      [D.Band{0n, 1n, "telomare-laws' floor", D.ZWorld{}}, D.Band{1n, 1n, "newlang's text (and nl's)", D.ZDev{}}, D.Band{2n, 1n, "what newlang's host runs", D.ZStage{}}, D.Band{3n, 1n, "newtel", D.ZProd{}}], [
+      D.Stop{0n, 0n, "If{t, p, q}", "the floor's branch", D.ZWorld{}},
+      D.Stop{0n, 2n, "Twice{p}", "turns fixed by the text", D.ZWorld{}},
+      D.Stop{1n, 1n, "cond", "derived: three Iters", D.ZDev{}},
+      D.Stop{1n, 3n, "Iter f", "turns from the input", D.ZDev{}},
+      D.Stop{1n, 4n, "add, mul, ...", "add: 45 forms", D.ZDev{}},
+      D.Stop{2n, 3n, "KRepeat h", "and h may end the loop", D.ZStage{}},
+      D.Stop{2n, 4n, "KPrim p", "found in the text", D.ZStage{}},
+      D.Stop{3n, 0n, "If{c, p, q}", "one form, one arm charged", D.ZProd{}},
+      D.Stop{3n, 3n, "Iter{h}", "KRepeat, in the language", D.ZProd{}},
+      D.Stop{3n, 4n, "Lit{k}, Prim{o}", "one form, one step", D.ZProd{}}], [
+      D.Hop{0n, 7n, "If", "newtel keeps the floor's branch as one form: c chooses, and only the arm chosen runs and is charged (Spec.bend's mean.go and time.go).", D.Lands{}},
+      D.Hop{2n, 7n, "cond", "newlang's branch is derived from three loops: `cond(fst, id, snd)` is 22 forms. newtel does not take it.", D.Refused{}},
+      D.Hop{1n, 8n, "Twice", "newtel has no `Twice`: `Then{p, p}` says the same, and a loop's turns come from its input, not from its text.", D.Refused{}},
+      D.Hop{3n, 5n, "prepare", "newlang's host prepares `Iter f` as a `KRepeat` whose body always goes on, and the derived `Repeat`, whose stopped state is a fixed point, as one that can end.", D.Lands{}},
+      D.Hop{5n, 8n, "Iter", "newtel's `Iter{h}` is `KRepeat`: on (fuel, state), a turn for each pair of the fuel; h answers (go, state), and the atom for go ends the loop. The turns it does not run cost nothing.", D.Lands{}},
+      D.Hop{4n, 6n, "intrinsics", "With intrinsics on, newlang's host finds the library's defining terms in a prepared composition and runs each as a `KPrim`.", D.Lands{}},
+      D.Hop{6n, 9n, "Prim", "newtel writes arithmetic in the text: nine `Prim`s, one step and one made cell each whatever the numbers (`Div` three cells), and `Lit{k}`, the number k in one form.", D.Lands{}}],
+      src.ast("this diagram")},
+    D.Tbl{["newlang's text", "forms in newlang (its `termSize`)", "the same in newtel", "forms in newtel"], [
+      ["add", "45", "`Prim{Add}`", "1"],
+      ["monus", "43", "`Prim{Sub}`", "1"],
+      ["mul", "97", "`Prim{Mul}`", "1"],
+      ["lt", "74", "`Prim{Lt}`", "1"],
+      ["eq", "141", "`Prim{Eq}`", "1"],
+      ["divmod", "228", "`Prim{Div}`", "1"],
+      ["`cond(fst, id, snd)`: id where fst is 0, else snd", "22", "`If{Left, Right, Same}`", "4"],
+      ["the number 100", "201", "`Lit{100}`", "1"]],
+      "`size` of `nl`'s bend/Core.bend (newlang's termSize) on addT, monusT, mulT, ltT, eqT, divmodT, cond(fst(), Id{}, snd()) and nat(100n), run with Bend 2.0.39 on olimpo, 2026-12-18; newtel's counted by hand from Spec.bend's type T"},
+    D.Claim{D.KProved{}, "What newtel's implementation answers and counts is what Spec.bend says of these forms: for every term and datum, its answer is the term's meaning (law `one`), and its steps and cells are the run's, none added and none left out (laws `steps`, `cells`).", src.meta("LAWS.bend's one, steps and cells, proved in PROOF.bend; `bend PROOF.bend --verdict` prints ALL PROOFS CHECK")},
+    D.Note{"The diagram is written by hand from the four languages' sources; its stops and hops are not computed. What newtel's forms mean and cost is from its Spec.bend."}]}
 
 def s.mlaws() -> D.Slide:
   D.Slide{"from its laws", "What is proved, and what is measured", [
@@ -497,7 +554,7 @@ def s.mspeed() -> D.Slide:
       src.meta("impl/MEASURED.md (one wall) against the README's M5 table (today's best, ms): 3.3/2.52, 2.8/2.53, 3.4/2.70, 3.2/2.55, 4.9/2.77, 4.5/3.19, 6.8/6.49, 1170/69.24")},
     D.Claim{D.KMeasured{}, "On one thread newtel is within the limit on all 25 rows: 2.52 to 3.19 ms where the limit is 5, 6.49 ms on sumlist 10 000 (newlang's arena: 6.8), 69 ms for 20 million turns of a loop (newlang: 1170, nl: 3200), and 214 and 254 ms for the two programs that split, held to 3000 and 3600.", src.meta("impl/MEASURED.md, M5")},
     D.Claim{D.KMeasured{}, "Its numbers stay at the process's start where telomare-laws' grow with them: a number is one cell, not a spine of that many pairs.", src.meta("impl/MEASURED.md, the rows; telomare-laws from compare/speed.tsv")},
-    D.Claim{D.KOpen{}, "Not the same work to the letter: the three's sessions read their input as text, and `judge` builds its input inside the process. newtel's own command, which reads text, answered the README's sessions of counter, gcd and sumlist in 2.83, 2.98 and 2.82 ms (M8, slide 29).", src.metalaws("M5")},
+    D.Claim{D.KOpen{}, "Not the same work to the letter: the three's sessions read their input as text, and `judge` builds its input inside the process. newtel's own command, which reads text, answered the README's sessions of counter, gcd and sumlist in 2.83, 2.98 and 2.82 ms (M8, slide 31).", src.metalaws("M5")},
     D.Note{"The register loops' times moved with where the C compiler placed them: code that those runs never execute made `one maptree` take 250 ms instead of 213, until two constructors were moved. The numbers here are of the build delivered."}]}
 
 def s.mbounds() -> D.Slide:
@@ -573,7 +630,7 @@ def s.take() -> D.Slide:
       "telomare-laws from newlang: integer numerals and a typed surface, the other two gaps on its side.",
       "newlang from telomare-laws: bounds from the input's size alone, proofs about the real implementation rather than a model of it, and the one = many = gpu laws.",
       "From the runs (slides 21 to 23): telomare-laws' bound is nearly free to know and comes in seconds, but it counts the turns the text allows, which here is 2^32 for a run of milliseconds. newlang's follows the input to within a fifth, and costs a run of its own that can be thousands of times the step's. A bound from the input's size alone that is as close as the predictor's is what neither has.",
-      "From newtel (slides 24 to 29): a bound found without running the step, on its datum's shapes, proved to hold and exact on terms with no loop; on the rows measured it is the counted run to within 6% in steps and costs a process's start to know. It is far only where a loop's turns come from what an inner loop computes (gcdmod). Built from laws by an implementer that saw nothing else, and as fast as the best of the three or faster on every row the three ran.",
+      "From newtel (slides 24 to 31): a bound found without running the step, on its datum's shapes, proved to hold and exact on terms with no loop; on the rows measured it is the counted run to within 6% in steps and costs a process's start to know. It is far only where a loop's turns come from what an inner loop computes (gcdmod). Built from laws by an implementer that saw nothing else, and as fast as the best of the three or faster on every row the three ran.",
       "Both, from this comparison: for programs that state their fuel, the two cores translate into each other with nothing lost in meaning. That is the part of a shared back end these laws cover; costs are not in them."]},
     D.Facts{[
       D.Fact{D.KProved{}, "The floor embeds in newlang, exactly.", src.law("sq.G")},
@@ -592,4 +649,4 @@ def s.take() -> D.Slide:
       D.Link{"bend-deck", "https://github.com/hhefesto/bend-deck"}]}]}
 
 def deck() -> List<&2, D.Slide>:
-  [s.title(), s.share(), s.cores(), s.turns(), s.branch(), s.gtwice(), s.fiter(), s.cut(), s.back(), s.reach(), s.ladder(), s.levels(), s.beyond(), s.surface(), s.boundary(), s.oblig(), s.recur(), s.nl(), s.speed(), s.bounds(), s.three(), s.tspeed(), s.tbounds(), s.meta(), s.mlaws(), s.mspeed(), s.mbounds(), s.mcores(), s.mworld(), s.take()]
+  [s.title(), s.share(), s.cores(), s.turns(), s.branch(), s.gtwice(), s.fiter(), s.cut(), s.back(), s.reach(), s.ladder(), s.levels(), s.beyond(), s.surface(), s.boundary(), s.oblig(), s.recur(), s.nl(), s.speed(), s.bounds(), s.three(), s.tspeed(), s.tbounds(), s.meta(), s.mast(), s.mfrom(), s.mlaws(), s.mspeed(), s.mbounds(), s.mcores(), s.mworld(), s.take()]
