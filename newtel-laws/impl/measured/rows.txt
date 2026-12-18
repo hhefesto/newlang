@@ -2,149 +2,149 @@ row counter 10
   one(1):    answer 10 ms 0 
   many(16):  answer 10 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.68  many(16) 2.57  many(1) 2.62  bound(1) 2.54
-  rss one(1) 2548  many(16) 2592
+  wall one(1) 2.52  many(16) 2.50  many(1) 2.53  bound(1) 2.53
+  rss one(1) 2476  many(16) 2572
 row counter 100
   one(1):    answer 100 ms 0 
   many(16):  answer 100 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.53  many(16) 2.55  many(1) 2.56  bound(1) 2.54
-  rss one(1) 2532  many(16) 2532
+  wall one(1) 2.53  many(16) 2.54  many(1) 2.55  bound(1) 2.54
+  rss one(1) 2516  many(16) 2556
 row counter 1000
   one(1):    answer 1000 ms 0 
   many(16):  answer 1000 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.53  many(16) 2.60  many(1) 2.53  bound(1) 2.51
-  rss one(1) 2584  many(16) 2568
+  wall one(1) 2.54  many(16) 2.52  many(1) 2.51  bound(1) 2.55
+  rss one(1) 2572  many(16) 2516
 row counter 10000
   one(1):    answer 10000 ms 0 
   many(16):  answer 10000 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.62  many(16) 2.76  many(1) 2.68  bound(1) 2.77
-  rss one(1) 2524  many(16) 2588
+  wall one(1) 2.52  many(16) 2.52  many(1) 2.53  bound(1) 2.82
+  rss one(1) 2440  many(16) 2552
 row counter 100000
   one(1):    answer 100000 ms 0 
   many(16):  answer 100000 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.79  many(16) 2.82  many(1) 2.81  bound(1) 2.68
-  rss one(1) 2576  many(16) 2552
+  wall one(1) 2.71  many(16) 2.78  many(1) 2.70  bound(1) 2.82
+  rss one(1) 2516  many(16) 2516
 row counter 1000000
   one(1):    answer 1000000 ms 0 
   many(16):  answer 1000000 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.72  many(16) 2.73  many(1) 2.80  bound(1) 2.84
-  rss one(1) 2476  many(16) 2352
+  wall one(1) 2.58  many(16) 2.83  many(1) 2.71  bound(1) 2.84
+  rss one(1) 2516  many(16) 2476
 row counter 10000000
   one(1):    answer 10000000 ms 0 
   many(16):  answer 10000000 ms 0 
   bound(1):  bound 5 3 ms 0 
-  wall one(1) 2.77  many(16) 2.84  many(1) 2.88  bound(1) 2.74
-  rss one(1) 2576  many(16) 2524
+  wall one(1) 2.70  many(16) 2.81  many(1) 2.74  bound(1) 2.67
+  rss one(1) 2508  many(16) 2524
 row gcd 10
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 141 33 ms 0 
-  wall one(1) 2.74  many(16) 2.70  many(1) 2.70  bound(1) 2.76
-  rss one(1) 2548  many(16) 2532
+  wall one(1) 2.55  many(16) 2.55  many(1) 2.75  bound(1) 3.04
+  rss one(1) 2504  many(16) 2520
 row gcd 15
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 213 33 ms 0 
-  wall one(1) 2.75  many(16) 2.78  many(1) 2.82  bound(1) 2.82
-  rss one(1) 2548  many(16) 2600
+  wall one(1) 2.57  many(16) 2.57  many(1) 2.55  bound(1) 2.64
+  rss one(1) 2572  many(16) 2516
 row gcd 20
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 261 33 ms 0 
-  wall one(1) 2.85  many(16) 2.81  many(1) 2.58  bound(1) 2.80
-  rss one(1) 2548  many(16) 2604
+  wall one(1) 2.59  many(16) 2.64  many(1) 2.61  bound(1) 2.72
+  rss one(1) 2516  many(16) 2516
 row gcd 25
   one(1):    answer 1 ms 0 
-  many(16):  answer 1 ms 0 
+  many(16):  answer 1 ms 1 
   bound(1):  bound 333 33 ms 0 
-  wall one(1) 2.65  many(16) 2.69  many(1) 2.77  bound(1) 2.83
-  rss one(1) 2580  many(16) 2492
+  wall one(1) 2.59  many(16) 2.67  many(1) 2.59  bound(1) 2.79
+  rss one(1) 2572  many(16) 2568
 row gcd 30
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 381 33 ms 0 
-  wall one(1) 2.64  many(16) 2.82  many(1) 2.72  bound(1) 2.82
-  rss one(1) 2532  many(16) 2524
+  wall one(1) 2.77  many(16) 2.79  many(1) 2.79  bound(1) 2.86
+  rss one(1) 2584  many(16) 2548
 row gcdmod 10
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 10617 42 ms 0 
-  wall one(1) 2.79  many(16) 2.82  many(1) 2.75  bound(1) 2.73
-  rss one(1) 2440  many(16) 2524
+  wall one(1) 2.72  many(16) 2.67  many(1) 2.85  bound(1) 2.84
+  rss one(1) 2564  many(16) 2560
 row gcdmod 15
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 192033 42 ms 0 
-  wall one(1) 2.75  many(16) 2.77  many(1) 2.70  bound(1) 2.71
-  rss one(1) 2532  many(16) 2604
+  wall one(1) 2.86  many(16) 2.79  many(1) 2.76  bound(1) 2.94
+  rss one(1) 2532  many(16) 2584
 row gcdmod 20
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
-  bound(1):  bound 2692561 42 ms 0 
-  wall one(1) 2.68  many(16) 2.80  many(1) 2.73  bound(1) 2.85
-  rss one(1) 2484  many(16) 2552
+  bound(1):  bound 2692561 42 ms 1 
+  wall one(1) 2.80  many(16) 2.90  many(1) 2.77  bound(1) 2.72
+  rss one(1) 2600  many(16) 2496
 row gcdmod 25
   one(1):    answer 1 ms 0 
   many(16):  answer 1 ms 0 
   bound(1):  bound 39284233 42 ms 0 
-  wall one(1) 2.70  many(16) 2.90  many(1) 2.78  bound(1) 2.63
-  rss one(1) 2600  many(16) 2548
+  wall one(1) 2.91  many(16) 2.82  many(1) 2.77  bound(1) 2.87
+  rss one(1) 2480  many(16) 2568
 row gcdmod 30
   one(1):    answer 1 ms 0 
-  many(16):  answer 1 ms 0 
+  many(16):  answer 1 ms 1 
   bound(1):  bound 505368417 42 ms 0 
-  wall one(1) 2.74  many(16) 2.71  many(1) 2.74  bound(1) 2.91
-  rss one(1) 2528  many(16) 2532
+  wall one(1) 2.81  many(16) 2.96  many(1) 2.94  bound(1) 2.85
+  rss one(1) 2568  many(16) 2532
 row sumlist 3
   one(1):    answer 3000 ms 0 
   many(16):  answer 3000 ms 0 
   bound(1):  bound 55 27 ms 0 
-  wall one(1) 2.70  many(16) 2.83  many(1) 2.67  bound(1) 2.76
-  rss one(1) 2552  many(16) 2588
+  wall one(1) 2.86  many(16) 2.91  many(1) 2.69  bound(1) 2.58
+  rss one(1) 2568  many(16) 2576
 row sumlist 10
   one(1):    answer 10000 ms 0 
   many(16):  answer 10000 ms 0 
-  bound(1):  bound 153 55 ms 0 
-  wall one(1) 2.79  many(16) 2.69  many(1) 2.83  bound(1) 2.77
-  rss one(1) 2580  many(16) 2548
+  bound(1):  bound 153 55 ms 1 
+  wall one(1) 2.70  many(16) 2.78  many(1) 2.88  bound(1) 2.81
+  rss one(1) 2480  many(16) 2444
 row sumlist 100
   one(1):    answer 100000 ms 0 
   many(16):  answer 100000 ms 0 
   bound(1):  bound 1413 415 ms 0 
-  wall one(1) 2.77  many(16) 2.79  many(1) 2.69  bound(1) 2.70
-  rss one(1) 2600  many(16) 2536
+  wall one(1) 2.85  many(16) 2.76  many(1) 2.86  bound(1) 2.81
+  rss one(1) 2532  many(16) 2556
 row sumlist 1000
   one(1):    answer 1000000 ms 0 
-  many(16):  answer 1000000 ms 0 
+  many(16):  answer 1000000 ms 1 
   bound(1):  bound 14013 4015 ms 0 
-  wall one(1) 3.06  many(16) 3.11  many(1) 3.00  bound(1) 2.78
-  rss one(1) 2588  many(16) 2532
+  wall one(1) 3.19  many(16) 3.21  many(1) 3.13  bound(1) 2.97
+  rss one(1) 2516  many(16) 2552
 row sumlist 10000
-  one(1):    answer 10000000 ms 3 
+  one(1):    answer 10000000 ms 4 
   many(16):  answer 10000000 ms 4 
   bound(1):  bound 140013 40015 ms 1 
-  wall one(1) 6.12  many(16) 7.09  many(1) 6.37  bound(1) 3.98
-  rss one(1) 3408  many(16) 3428
+  wall one(1) 6.49  many(16) 7.05  many(1) 6.36  bound(1) 4.25
+  rss one(1) 3428  many(16) 3396
 row loop 20000000
-  one(1):    answer 40000000 ms 71 
-  many(16):  answer 40000000 ms 72 
+  one(1):    answer 40000000 ms 66 
+  many(16):  answer 40000000 ms 68 
   bound(1):  bound 160000007 9 ms 0 
-  wall one(1) 75.12  many(16) 74.31  many(1) 74.43  bound(1) 2.80
-  rss one(1) 2604  many(16) 2532
+  wall one(1) 69.24  many(16) 70.23  many(1) 69.62  bound(1) 2.82
+  rss one(1) 2476  many(16) 2532
 row maptree 12 10000
-  one(1):    answer 204820484095 ms 209 
-  many(16):  answer 204820484095 ms 34 
-  bound(1):  bound 409657343 65536 ms 22 
-  wall one(1) 213.15  many(16) 35.97  many(1) 213.08  bound(1) 26.27
-  rss one(1) 5272  many(16) 5240
+  one(1):    answer 204820484095 ms 220 
+  many(16):  answer 204820484095 ms 35 
+  bound(1):  bound 409657343 65536 ms 10 
+  wall one(1) 213.68  many(16) 35.33  many(1) 213.76  bound(1) 13.44
+  rss one(1) 5108  many(16) 5100
 row sumrange 12 10000
-  one(1):    answer 300139325440 ms 255 
-  many(16):  answer 300139325440 ms 46 
-  bound(1):  bound 493539323 65535 ms 23 
-  wall one(1) 254.13  many(16) 40.88  many(1) 256.22  bound(1) 25.70
-  rss one(1) 5364  many(16) 5548
+  one(1):    answer 300139325440 ms 256 
+  many(16):  answer 300139325440 ms 39 
+  bound(1):  bound 493539323 65535 ms 10 
+  wall one(1) 253.68  many(16) 41.39  many(1) 253.96  bound(1) 13.51
+  rss one(1) 5432  many(16) 5420

@@ -3603,6 +3603,697 @@ def flat_out(r, t, d, h):
             case Conj{ht, Conj{hm, Conj{hg, hf}}}:
               match hf:
 
+
+# Sharing: the Both of B.an that runs a term once for two halves
+# ---------------------------------------------------------------
+
+law eqO_ok:
+  for a: S.Op
+  for b: S.Op
+  for e: {B.eqO(a, b) == True{} : Bool}
+  {a == b : S.Op}
+
+def eqO_ok(a, b, e):
+  match a:
+    case S.Add{}:
+      match b:
+        case S.Add{}:
+          {==}
+        case S.Sub{}:
+          ft({S.Add{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Add{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Add{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Add{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Add{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Add{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Add{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Add{} == S.Cells{} : S.Op}, e)
+    case S.Sub{}:
+      match b:
+        case S.Add{}:
+          ft({S.Sub{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          {==}
+        case S.Mul{}:
+          ft({S.Sub{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Sub{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Sub{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Sub{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Sub{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Sub{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Sub{} == S.Cells{} : S.Op}, e)
+    case S.Mul{}:
+      match b:
+        case S.Add{}:
+          ft({S.Mul{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Mul{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          {==}
+        case S.Div{}:
+          ft({S.Mul{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Mul{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Mul{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Mul{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Mul{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Mul{} == S.Cells{} : S.Op}, e)
+    case S.Div{}:
+      match b:
+        case S.Add{}:
+          ft({S.Div{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Div{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Div{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          {==}
+        case S.Lt{}:
+          ft({S.Div{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Div{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Div{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Div{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Div{} == S.Cells{} : S.Op}, e)
+    case S.Lt{}:
+      match b:
+        case S.Add{}:
+          ft({S.Lt{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Lt{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Lt{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Lt{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          {==}
+        case S.Eq{}:
+          ft({S.Lt{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Lt{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Lt{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Lt{} == S.Cells{} : S.Op}, e)
+    case S.Eq{}:
+      match b:
+        case S.Add{}:
+          ft({S.Eq{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Eq{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Eq{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Eq{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Eq{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          {==}
+        case S.Bits{}:
+          ft({S.Eq{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Eq{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Eq{} == S.Cells{} : S.Op}, e)
+    case S.Bits{}:
+      match b:
+        case S.Add{}:
+          ft({S.Bits{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Bits{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Bits{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Bits{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Bits{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Bits{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          {==}
+        case S.Nodes{}:
+          ft({S.Bits{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          ft({S.Bits{} == S.Cells{} : S.Op}, e)
+    case S.Nodes{}:
+      match b:
+        case S.Add{}:
+          ft({S.Nodes{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Nodes{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Nodes{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Nodes{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Nodes{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Nodes{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Nodes{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          {==}
+        case S.Cells{}:
+          ft({S.Nodes{} == S.Cells{} : S.Op}, e)
+    case S.Cells{}:
+      match b:
+        case S.Add{}:
+          ft({S.Cells{} == S.Add{} : S.Op}, e)
+        case S.Sub{}:
+          ft({S.Cells{} == S.Sub{} : S.Op}, e)
+        case S.Mul{}:
+          ft({S.Cells{} == S.Mul{} : S.Op}, e)
+        case S.Div{}:
+          ft({S.Cells{} == S.Div{} : S.Op}, e)
+        case S.Lt{}:
+          ft({S.Cells{} == S.Lt{} : S.Op}, e)
+        case S.Eq{}:
+          ft({S.Cells{} == S.Eq{} : S.Op}, e)
+        case S.Bits{}:
+          ft({S.Cells{} == S.Bits{} : S.Op}, e)
+        case S.Nodes{}:
+          ft({S.Cells{} == S.Nodes{} : S.Op}, e)
+        case S.Cells{}:
+          {==}
+
+# Two terms that are the same text are the same.
+law eqT_ok:
+  for a: S.T
+  for b: S.T
+  for +e: {B.eqT(a, b) == True{} : Bool}
+  {a == b : S.T}
+
+def eqT_ok(a, b, e):
+  match a:
+    case S.Same{}:
+      match b:
+        case S.Same{}:
+          {==}
+        case S.Drop{}:
+          ft({S.Same{} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Same{} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Same{} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Same{} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Same{} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Same{} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Same{} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Same{} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Same{} == S.Prim{o2} : S.T}, e)
+    case S.Drop{}:
+      match b:
+        case S.Same{}:
+          ft({S.Drop{} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          {==}
+        case S.Left{}:
+          ft({S.Drop{} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Drop{} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Drop{} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Drop{} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Drop{} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Drop{} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Drop{} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Drop{} == S.Prim{o2} : S.T}, e)
+    case S.Left{}:
+      match b:
+        case S.Same{}:
+          ft({S.Left{} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Left{} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          {==}
+        case S.Right{}:
+          ft({S.Left{} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Left{} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Left{} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Left{} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Left{} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Left{} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Left{} == S.Prim{o2} : S.T}, e)
+    case S.Right{}:
+      match b:
+        case S.Same{}:
+          ft({S.Right{} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Right{} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Right{} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          {==}
+        case S.Both{+p2, +q2}:
+          ft({S.Right{} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Right{} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Right{} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Right{} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Right{} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Right{} == S.Prim{o2} : S.T}, e)
+    case S.Both{+p1, +q1}:
+      match b:
+        case S.Same{}:
+          ft({S.Both{p1, q1} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Both{p1, q1} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Both{p1, q1} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Both{p1, q1} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          %eqT_ok(p1, p2, and_l(B.eqT(p1, p2), B.eqT(q1, q2), e)) : {S.Both{p1, q1} == S.Both{_, q2} : S.T}
+          %eqT_ok(q1, q2, and_r(B.eqT(p1, p2), B.eqT(q1, q2), e)) : {S.Both{p1, q1} == S.Both{p1, _} : S.T}
+          {==}
+        case S.Then{+p2, +q2}:
+          ft({S.Both{p1, q1} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Both{p1, q1} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Both{p1, q1} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Both{p1, q1} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Both{p1, q1} == S.Prim{o2} : S.T}, e)
+    case S.Then{+p1, +q1}:
+      match b:
+        case S.Same{}:
+          ft({S.Then{p1, q1} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Then{p1, q1} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Then{p1, q1} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Then{p1, q1} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Then{p1, q1} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          %eqT_ok(p1, p2, and_l(B.eqT(p1, p2), B.eqT(q1, q2), e)) : {S.Then{p1, q1} == S.Then{_, q2} : S.T}
+          %eqT_ok(q1, q2, and_r(B.eqT(p1, p2), B.eqT(q1, q2), e)) : {S.Then{p1, q1} == S.Then{p1, _} : S.T}
+          {==}
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Then{p1, q1} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Then{p1, q1} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Then{p1, q1} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Then{p1, q1} == S.Prim{o2} : S.T}, e)
+    case S.If{+c1, +p1, +q1}:
+      match b:
+        case S.Same{}:
+          ft({S.If{c1, p1, q1} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.If{c1, p1, q1} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.If{c1, p1, q1} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.If{c1, p1, q1} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.If{c1, p1, q1} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.If{c1, p1, q1} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          %eqT_ok(c1, c2, and_l(B.eqT(c1, c2), Bool.and(B.eqT(p1, p2), B.eqT(q1, q2)), e)) : {S.If{c1, p1, q1} == S.If{_, p2, q2} : S.T}
+          %eqT_ok(p1, p2, and_l(B.eqT(p1, p2), B.eqT(q1, q2), and_r(B.eqT(c1, c2), Bool.and(B.eqT(p1, p2), B.eqT(q1, q2)), e))) : {S.If{c1, p1, q1} == S.If{c1, _, q2} : S.T}
+          %eqT_ok(q1, q2, and_r(B.eqT(p1, p2), B.eqT(q1, q2), and_r(B.eqT(c1, c2), Bool.and(B.eqT(p1, p2), B.eqT(q1, q2)), e))) : {S.If{c1, p1, q1} == S.If{c1, p1, _} : S.T}
+          {==}
+        case S.Iter{+h2}:
+          ft({S.If{c1, p1, q1} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.If{c1, p1, q1} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.If{c1, p1, q1} == S.Prim{o2} : S.T}, e)
+    case S.Iter{+h1}:
+      match b:
+        case S.Same{}:
+          ft({S.Iter{h1} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Iter{h1} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Iter{h1} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Iter{h1} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Iter{h1} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Iter{h1} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Iter{h1} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          %eqT_ok(h1, h2, e) : {S.Iter{h1} == S.Iter{_} : S.T}
+          {==}
+        case S.Lit{+k2}:
+          ft({S.Iter{h1} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          ft({S.Iter{h1} == S.Prim{o2} : S.T}, e)
+    case S.Lit{+k1}:
+      match b:
+        case S.Same{}:
+          ft({S.Lit{k1} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Lit{k1} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Lit{k1} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Lit{k1} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Lit{k1} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Lit{k1} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Lit{k1} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Lit{k1} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          %eq_ok(k1, k2, e) : {S.Lit{k1} == S.Lit{_} : S.T}
+          {==}
+        case S.Prim{+o2}:
+          ft({S.Lit{k1} == S.Prim{o2} : S.T}, e)
+    case S.Prim{+o1}:
+      match b:
+        case S.Same{}:
+          ft({S.Prim{o1} == S.Same{} : S.T}, e)
+        case S.Drop{}:
+          ft({S.Prim{o1} == S.Drop{} : S.T}, e)
+        case S.Left{}:
+          ft({S.Prim{o1} == S.Left{} : S.T}, e)
+        case S.Right{}:
+          ft({S.Prim{o1} == S.Right{} : S.T}, e)
+        case S.Both{+p2, +q2}:
+          ft({S.Prim{o1} == S.Both{p2, q2} : S.T}, e)
+        case S.Then{+p2, +q2}:
+          ft({S.Prim{o1} == S.Then{p2, q2} : S.T}, e)
+        case S.If{+c2, +p2, +q2}:
+          ft({S.Prim{o1} == S.If{c2, p2, q2} : S.T}, e)
+        case S.Iter{+h2}:
+          ft({S.Prim{o1} == S.Iter{h2} : S.T}, e)
+        case S.Lit{+k2}:
+          ft({S.Prim{o1} == S.Lit{k2} : S.T}, e)
+        case S.Prim{+o2}:
+          %eqO_ok(o1, o2, e) : {S.Prim{o1} == S.Prim{_} : S.T}
+          {==}
+
+law nos:
+  for -A: Type
+  for -j: B.St
+  for e: {None{} == Some{j} : Maybe<&2, B.St>}
+  A
+
+def IsNoneSt(m: Maybe<&2, B.St>) -> Type:
+  match m:
+    case None{}:
+      Unit
+    case Some{x}:
+      Empty
+
+def nos(A, j, e):
+  Empty.absurd(A, (%e : IsNoneSt(_); Unit{}))
+
+def IsExM(m: Maybe<&2, B.St>) -> Data:
+  match m:
+    case None{}:
+      Unit
+    case Some{s}:
+      IsEx(s)
+
+# What two states are joined into is the datum the costs are asked of.
+law jn_ex:
+  for a: B.St
+  for b: B.St
+  for -j: B.St
+  for e: {B.jn(a, b) == Some{j} : Maybe<&2, B.St>}
+  IsEx(j)
+
+def jn_ex(a, b, j, e):
+  match a:
+    case B.Ex{x}:
+      match b:
+        case B.Ex{y}:
+          (%e : IsExM(_); Unit{})
+        case B.Ab{y}:
+          nos(IsEx(j), j, e)
+    case B.Ab{x}:
+      nos(IsEx(j), j, e)
+
+law path_flat:
+  for +x: S.T
+  for st: B.St
+  for -d: S.D
+  for hs: IsEx(st)
+  for e: {B.ispath(x) == True{} : Bool}
+  FlatR(B.apath(x, st), x, d)
+
+def path_flat(x, st, d, hs, e):
+  match x:
+    case S.Same{}:
+      match st:
+        case B.Ex{s}:
+          Conj{{==}, Conj{{==}, Conj{{==}, Unit{}}}}
+        case B.Ab{a}:
+          match hs:
+    case S.Drop{}:
+      ft(FlatR(B.apath(S.Drop{}, st), S.Drop{}, d), e)
+    case S.Left{}:
+      match st:
+        case B.Ex{s}:
+          Conj{{==}, Conj{{==}, Conj{{==}, Unit{}}}}
+        case B.Ab{a}:
+          match hs:
+    case S.Right{}:
+      match st:
+        case B.Ex{s}:
+          Conj{{==}, Conj{{==}, Conj{{==}, Unit{}}}}
+        case B.Ab{a}:
+          match hs:
+    case S.Both{+p1, +q1}:
+      ft(FlatR(B.apath(S.Both{p1, q1}, st), S.Both{p1, q1}, d), e)
+    case S.Then{+p1, +q1}:
+      ft(FlatR(B.apath(S.Then{p1, q1}, st), S.Then{p1, q1}, d), e)
+    case S.If{+c1, +p1, +q1}:
+      ft(FlatR(B.apath(S.If{c1, p1, q1}, st), S.If{c1, p1, q1}, d), e)
+    case S.Iter{+h1}:
+      ft(FlatR(B.apath(S.Iter{h1}, st), S.Iter{h1}, d), e)
+    case S.Lit{+k1}:
+      ft(FlatR(B.apath(S.Lit{k1}, st), S.Lit{k1}, d), e)
+    case S.Prim{+o1}:
+      ft(FlatR(B.apath(S.Prim{o1}, st), S.Prim{o1}, d), e)
+
+# What flat_ok says of a term, as a function.
+def IHF(+t: S.T) -> Type:
+  @+st: B.St -> @+d: S.D -> @+hs: IsEx(st) -> @+e: {S.loops(t) == 0n : Nat} -> FlatR(B.an(t, st), t, d)
+
+law fno:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +d: S.D
+  for +hs: IsEx(st)
+  for +ep: {S.loops(p) == 0n : Nat}
+  for +ey: {S.loops(y) == 0n : Nat}
+  for +eb: {S.loops(b) == 0n : Nat}
+  for ihp: IHF(p)
+  for ihy: IHF(y)
+  for ihb: IHF(b)
+  FlatR(B.rboth(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st)))))), S.Both{p, S.Then{y, b}}, d)
+
+def fno(p, y, b, st, d, hs, ep, ey, eb, ihp, ihy, ihb):
+  +hy = ihy(st, d, hs, ey)
+  rboth_flat(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st))))), p, S.Then{y, b}, d, ihp(st, d, hs, ep), rthen_flat(y, b, d, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st)))), hy, ihb(B.next(B.ro(B.an(y, st))), S.mean(y, d), flat_out(B.an(y, st), y, d, hy), eb), ey))
+
+law fwhole:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +j: B.St
+  for +d: S.D
+  for +eqpb: {p == b : S.T}
+  for +em: {B.jn(st, B.next(B.ro(B.an(y, st)))) == Some{j} : Maybe<&2, B.St>}
+  for +hs: IsEx(st)
+  for +ep: {S.loops(p) == 0n : Nat}
+  for +ey: {S.loops(y) == 0n : Nat}
+  for +eb: {S.loops(b) == 0n : Nat}
+  for ihp: IHF(p)
+  for ihy: IHF(y)
+  for ihb: IHF(b)
+  FlatR(B.rboth(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j))), S.Both{p, S.Then{y, b}}, d)
+
+def fwhole(p, y, b, st, j, d, eqpb, em, hs, ep, ey, eb, ihp, ihy, ihb):
+  +jx = jn_ex(st, B.next(B.ro(B.an(y, st))), j, em)
+  +hy = ihy(st, d, hs, ey)
+  rboth_flat(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j)), p, S.Then{y, b}, d, ihp(j, d, jx, ep), rthen_flat(y, b, d, B.an(y, st), B.an(p, j), hy, (%Equal.sym(S.T, p, b, eqpb) : FlatR(B.an(_, j), b, S.mean(y, d)); ihb(j, S.mean(y, d), jx, eb)), ey))
+
+law ftails:
+  for +x: S.T
+  for +a: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +j: B.St
+  for +d: S.D
+  for +e1: {Bool.and(B.ispath(x), B.eqT(a, b)) == True{} : Bool}
+  for +em: {B.jn(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st)))) == Some{j} : Maybe<&2, B.St>}
+  for +hs: IsEx(st)
+  for +ep: {S.loops(S.Then{x, a}) == 0n : Nat}
+  for +ey: {S.loops(y) == 0n : Nat}
+  for +eb: {S.loops(b) == 0n : Nat}
+  for ihy: IHF(y)
+  for ihb1: IHF(b)
+  for ihb2: IHF(b)
+  FlatR(B.rboth(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j))), S.Both{S.Then{x, a}, S.Then{y, b}}, d)
+
+def ftails(x, a, y, b, st, j, d, e1, em, hs, ep, ey, eb, ihy, ihb1, ihb2):
+  +jx = jn_ex(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st))), j, em)
+  +hy = ihy(st, d, hs, ey)
+  rboth_flat(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j)), S.Then{x, a}, S.Then{y, b}, d, rthen_flat(x, a, d, B.apath(x, st), B.an(b, j), path_flat(x, st, d, hs, and_l(B.ispath(x), B.eqT(a, b), e1)), (%Equal.sym(S.T, a, b, eqT_ok(a, b, and_r(B.ispath(x), B.eqT(a, b), e1))) : FlatR(B.an(b, j), _, S.mean(x, d)); ihb2(j, S.mean(x, d), jx, eb)), add_eq0_l(S.loops(x), S.loops(a), ep)), rthen_flat(y, b, d, B.an(y, st), B.an(b, j), hy, ihb1(j, S.mean(y, d), jx, eb), ey))
+
+law fwk:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +d: S.D
+  for c2: Bool
+  for m2: Maybe<&2, B.St>
+  for +e2: {B.eqT(p, b) == c2 : Bool}
+  for +em2: {B.jn(st, B.next(B.ro(B.an(y, st)))) == m2 : Maybe<&2, B.St>}
+  for +hs: IsEx(st)
+  for +ep: {S.loops(p) == 0n : Nat}
+  for +ey: {S.loops(y) == 0n : Nat}
+  for +eb: {S.loops(b) == 0n : Nat}
+  for ihp: IHF(p)
+  for ihy: IHF(y)
+  for ihb: IHF(b)
+  FlatR(B.bq(B.pwk(c2, m2), y, B.an(y, st), st, s => B.an(p, s), s => B.an(b, s)), S.Both{p, S.Then{y, b}}, d)
+
+def fwk(p, y, b, st, d, c2, m2, e2, em2, hs, ep, ey, eb, ihp, ihy, ihb):
+  match c2:
+    case True{}:
+      match m2:
+        case Some{+j}:
+          fwhole(p, y, b, st, j, d, eqT_ok(p, b, e2), em2, hs, ep, ey, eb, ihp, ihy, ihb)
+        case None{}:
+          fno(p, y, b, st, d, hs, ep, ey, eb, ihp, ihy, ihb)
+    case False{}:
+      fno(p, y, b, st, d, hs, ep, ey, eb, ihp, ihy, ihb)
+
+law ftt:
+  for +x: S.T
+  for +a: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +d: S.D
+  for c1: Bool
+  for m1: Maybe<&2, B.St>
+  for c2: Bool
+  for m2: Maybe<&2, B.St>
+  for +e1: {Bool.and(B.ispath(x), B.eqT(a, b)) == c1 : Bool}
+  for +em1: {B.jn(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st)))) == m1 : Maybe<&2, B.St>}
+  for +e2: {B.eqT(S.Then{x, a}, b) == c2 : Bool}
+  for +em2: {B.jn(st, B.next(B.ro(B.an(y, st)))) == m2 : Maybe<&2, B.St>}
+  for +hs: IsEx(st)
+  for +ep: {S.loops(S.Then{x, a}) == 0n : Nat}
+  for +ey: {S.loops(y) == 0n : Nat}
+  for +eb: {S.loops(b) == 0n : Nat}
+  for ihp: IHF(S.Then{x, a})
+  for ihy: IHF(y)
+  for ihb1: IHF(b)
+  for ihb2: IHF(b)
+  FlatR(B.bq(B.por(B.ptk(c1, x, m1), B.pwk(c2, m2)), y, B.an(y, st), st, s => B.an(S.Then{x, a}, s), s => B.an(b, s)), S.Both{S.Then{x, a}, S.Then{y, b}}, d)
+
+def ftt(x, a, y, b, st, d, c1, m1, c2, m2, e1, em1, e2, em2, hs, ep, ey, eb, ihp, ihy, ihb1, ihb2):
+  match c1:
+    case True{}:
+      match m1:
+        case Some{+j}:
+          ftails(x, a, y, b, st, j, d, e1, em1, hs, ep, ey, eb, ihy, ihb1, ihb2)
+        case None{}:
+          fwk(S.Then{x, a}, y, b, st, d, c2, m2, e2, em2, hs, ep, ey, eb, ihp, ihy, ihb1)
+    case False{}:
+      fwk(S.Then{x, a}, y, b, st, d, c2, m2, e2, em2, hs, ep, ey, eb, ihp, ihy, ihb1)
+
+law flat_bq:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +d: S.D
+  for +hs: IsEx(st)
+  for +e: {S.loops(S.Both{p, S.Then{y, b}}) == 0n : Nat}
+  for ihp: IHF(p)
+  for ihy: IHF(y)
+  for ihb1: IHF(b)
+  for ihb2: IHF(b)
+  FlatR(B.an(S.Both{p, S.Then{y, b}}, st), S.Both{p, S.Then{y, b}}, d)
+
+def flat_bq(p, y, b, st, d, hs, e, ihp, ihy, ihb1, ihb2):
+  match p:
+    case S.Same{}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Drop{}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Left{}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Right{}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Both{+p1, +q1}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Then{+p1, +q1}:
+      ftt(p1, q1, y, b, st, d, Bool.and(B.ispath(p1), B.eqT(q1, b)), B.jn(B.next(B.ro(B.apath(p1, st))), B.next(B.ro(B.an(y, st)))), B.eqT(S.Then{p1, q1}, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1, ihb2)
+    case S.If{+c1, +p1, +q1}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Iter{+h1}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Lit{+k1}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+    case S.Prim{+o1}:
+      fwk(p, y, b, st, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, hs, add_eq0_l(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e), add_eq0_l(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), add_eq0_r(S.loops(y), S.loops(b), add_eq0_r(S.loops(p), Nat.add(S.loops(y), S.loops(b)), e)), ihp, ihy, ihb1)
+
 law flat_ok:
   for +t: S.T
   for +st: B.St
@@ -3638,7 +4329,27 @@ def flat_ok(t, st, d, hs, e):
         case B.Ab{a}:
           match hs:
     case S.Both{+p, +q}:
-      rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+      match q:
+        case S.Same{}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Drop{}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Left{}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Right{}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Both{+p2, +q2}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Then{+p2, +q2}:
+          flat_bq(p, p2, q2, st, d, hs, e, (+s2 => +d2 => +h2 => +e2 => flat_ok(p, s2, d2, h2, e2)), (+s2 => +d2 => +h2 => +e2 => flat_ok(p2, s2, d2, h2, e2)), (+s2 => +d2 => +h2 => +e2 => flat_ok(q2, s2, d2, h2, e2)), (+s2 => +d2 => +h2 => +e2 => flat_ok(q2, s2, d2, h2, e2)))
+        case S.If{+c2, +p2, +q2}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Iter{+h2}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Lit{+k2}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
+        case S.Prim{+o2}:
+          rboth_flat(B.an(p, st), B.an(q, st), p, q, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, st, d, hs, add_eq0_r(S.loops(p), S.loops(q), e)))
     case S.Then{+p, +q}:
       rthen_flat(p, q, d, B.an(p, st), B.an(q, B.next(B.ro(B.an(p, st)))), flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e)), flat_ok(q, B.next(B.ro(B.an(p, st))), S.mean(p, d), flat_out(B.an(p, st), p, d, flat_ok(p, st, d, hs, add_eq0_l(S.loops(p), S.loops(q), e))), add_eq0_r(S.loops(p), S.loops(q), e)), add_eq0_l(S.loops(p), S.loops(q), e))
     case S.If{+c, +p, +q}:
@@ -7810,6 +8521,300 @@ law gen_go:
 def gen_go(h, st, a, b, r, d, hyp, sb0, rest):
   iter_fin(okf(h, st), st, B.entry(st), B.an(h, B.Ab{B.entry(st)}), jf(h, st), B.an(h, B.Ab{jf(h, st)}), h, S.Pair{a, b}, r, d, gh_f(S.Iter{h}, S.Pair{a, b}, st, r, d, hyp), gh_p(S.Iter{h}, S.Pair{a, b}, st, r, d, hyp), gh_e(S.Iter{h}, S.Pair{a, b}, st, r, d, hyp), entry_ok(st, r, d, gh_p(S.Iter{h}, S.Pair{a, b}, st, r, d, hyp)), iter_go(h, B.entry(st), jf(h, st), S.cells(broot(st, r, d)), S.nodes(broot(st, r, d)), a, b, d, qv(rt(B.an(h, B.Ab{B.entry(st)})), broot(st, r, d)), qv(rt(B.an(h, B.Ab{jf(h, st)})), broot(st, r, d)), qv(B.qb(B.cellsb(jf(h, st))), broot(st, r, d)), Nat.add(qv(rm(B.an(h, B.Ab{B.entry(st)})), broot(st, r, d)), qv(rg(B.an(h, B.Ab{B.entry(st)})), broot(st, r, d))), Nat.add(qv(rm(B.an(h, B.Ab{jf(h, st)})), broot(st, r, d)), qv(rg(B.an(h, B.Ab{jf(h, st)})), broot(st, r, d))), gh_e(S.Iter{h}, S.Pair{a, b}, st, r, d, hyp), sr_t(B.an(h, B.Ab{B.entry(st)}), S.time(h, S.right(d)), S.made(h, S.right(d)), S.peak(h, S.right(d)), broot(st, r, d), S.right(d), S.mean(h, S.right(d)), sb0), sr_z(B.an(h, B.Ab{B.entry(st)}), S.time(h, S.right(d)), S.made(h, S.right(d)), S.peak(h, S.right(d)), broot(st, r, d), S.right(d), S.mean(h, S.right(d)), sb0), rest))
 
+
+# Sharing, sound
+# --------------
+
+def PreM(m: Maybe<&2, B.St>, +r: S.D, +d: S.D) -> Data:
+  match m:
+    case None{}:
+      Unit
+    case Some{s}:
+      Pre(s, r, d)
+
+# A joined state holds what either of the two held.
+law jn_pl:
+  for a: B.St
+  for b: B.St
+  for -j: B.St
+  for +r: S.D
+  for +d: S.D
+  for e: {B.jn(a, b) == Some{j} : Maybe<&2, B.St>}
+  for h: Pre(a, r, d)
+  Pre(j, r, d)
+
+def jn_pl(a, b, j, r, d, e, h):
+  match a:
+    case B.Ex{+x}:
+      match b:
+        case B.Ex{+y}:
+          match h:
+            case Conj{e0, i0}:
+              (%e : PreM(_, r, d); Conj{e0, join_l(False{}, x, y, 0n, 0n, d, i0)})
+        case B.Ab{y}:
+          nos(Pre(j, r, d), j, e)
+    case B.Ab{x}:
+      nos(Pre(j, r, d), j, e)
+
+law jn_pr:
+  for a: B.St
+  for b: B.St
+  for -j: B.St
+  for +r: S.D
+  for +d: S.D
+  for e: {B.jn(a, b) == Some{j} : Maybe<&2, B.St>}
+  for h: Pre(b, r, d)
+  Pre(j, r, d)
+
+def jn_pr(a, b, j, r, d, e, h):
+  match a:
+    case B.Ex{+x}:
+      match b:
+        case B.Ex{+y}:
+          match h:
+            case Conj{e0, i0}:
+              (%e : PreM(_, r, d); Conj{e0, join_r(False{}, x, y, 0n, 0n, d, i0)})
+        case B.Ab{y}:
+          nos(Pre(j, r, d), j, e)
+    case B.Ab{x}:
+      nos(Pre(j, r, d), j, e)
+
+law path_sr:
+  for +x: S.T
+  for +st: B.St
+  for +r: S.D
+  for +d: S.D
+  for +pre: Pre(st, r, d)
+  for e: {B.ispath(x) == True{} : Bool}
+  SR(B.apath(x, st), S.time(x, d), S.made(x, d), S.peak(x, d), r, d, S.mean(x, d))
+
+def path_sr(x, st, r, d, pre, e):
+  match x:
+    case S.Same{}:
+      leaf_s(st, B.shof(st), 0n, r, d, d, pre, pre_in(st, r, d, pre))
+    case S.Drop{}:
+      ft(SR(B.apath(S.Drop{}, st), S.time(S.Drop{}, d), S.made(S.Drop{}, d), S.peak(S.Drop{}, d), r, d, S.mean(S.Drop{}, d)), e)
+    case S.Left{}:
+      leaf_s(st, B.lft(B.shof(st)), 0n, r, d, S.left(d), pre, lft_ok(B.shof(st), ec(st, r), em(st, r), d, pre_in(st, r, d, pre)))
+    case S.Right{}:
+      leaf_s(st, B.rgt(B.shof(st)), 1n, r, d, S.right(d), pre, rgt_ok(B.shof(st), ec(st, r), em(st, r), d, pre_in(st, r, d, pre)))
+    case S.Both{+p1, +q1}:
+      ft(SR(B.apath(S.Both{p1, q1}, st), S.time(S.Both{p1, q1}, d), S.made(S.Both{p1, q1}, d), S.peak(S.Both{p1, q1}, d), r, d, S.mean(S.Both{p1, q1}, d)), e)
+    case S.Then{+p1, +q1}:
+      ft(SR(B.apath(S.Then{p1, q1}, st), S.time(S.Then{p1, q1}, d), S.made(S.Then{p1, q1}, d), S.peak(S.Then{p1, q1}, d), r, d, S.mean(S.Then{p1, q1}, d)), e)
+    case S.If{+c1, +p1, +q1}:
+      ft(SR(B.apath(S.If{c1, p1, q1}, st), S.time(S.If{c1, p1, q1}, d), S.made(S.If{c1, p1, q1}, d), S.peak(S.If{c1, p1, q1}, d), r, d, S.mean(S.If{c1, p1, q1}, d)), e)
+    case S.Iter{+h1}:
+      ft(SR(B.apath(S.Iter{h1}, st), S.time(S.Iter{h1}, d), S.made(S.Iter{h1}, d), S.peak(S.Iter{h1}, d), r, d, S.mean(S.Iter{h1}, d)), e)
+    case S.Lit{+k1}:
+      ft(SR(B.apath(S.Lit{k1}, st), S.time(S.Lit{k1}, d), S.made(S.Lit{k1}, d), S.peak(S.Lit{k1}, d), r, d, S.mean(S.Lit{k1}, d)), e)
+    case S.Prim{+o1}:
+      ft(SR(B.apath(S.Prim{o1}, st), S.time(S.Prim{o1}, d), S.made(S.Prim{o1}, d), S.peak(S.Prim{o1}, d), r, d, S.mean(S.Prim{o1}, d)), e)
+
+# What sound says of a term, as a function.
+def IH(+t: S.T) -> Type:
+  @+st: B.St -> @+r: S.D -> @+d: S.D -> @h: GenH(t, S.left(d), st, r, d) -> GenS(t, S.left(d), st, r, d)
+
+# A Then{y, b} whose second part ran on a state j that holds what y
+# answers.
+law then_gen:
+  for +y: S.T
+  for +b: S.T
+  for +j: B.St
+  for +r: S.D
+  for +d: S.D
+  for +rp: B.R
+  for +f: F3(B.rthen(y, rp, B.an(b, j)))
+  for +sp: SR(rp, S.time(y, d), S.made(y, d), S.peak(y, d), r, d, S.mean(y, d))
+  for ihb: IH(b)
+  for jl: Pre(B.next(B.ro(rp)), nroot(B.ro(rp), y, r, d), S.mean(y, d)) -> Pre(j, nroot(B.ro(rp), y, r, d), S.mean(y, d))
+  SR(B.rthen(y, rp, B.an(b, j)), 1n+Nat.add(S.time(y, d), S.time(b, S.mean(y, d))), Nat.add(S.made(y, d), S.made(b, S.mean(y, d))), Nat.max(S.peak(y, d), Nat.add(S.made(y, d), S.peak(b, S.mean(y, d)))), r, d, S.mean(b, S.mean(y, d)))
+
+def then_gen(y, b, j, r, d, rp, f, sp, ihb, jl):
+  rthen_s(y, rp, B.an(b, j), S.time(y, d), S.made(y, d), S.peak(y, d), S.time(b, S.mean(y, d)), S.made(b, S.mean(y, d)), S.peak(b, S.mean(y, d)), r, d, S.mean(b, S.mean(y, d)), f, sp, ihb(j, nroot(B.ro(rp), y, r, d), S.mean(y, d), gh_mk(b, S.left(S.mean(y, d)), j, nroot(B.ro(rp), y, r, d), S.mean(y, d), rthen_f2(y, rp, B.an(b, j), f), jl(next_pre(B.ro(rp), y, r, d, sr_p(rp, S.time(y, d), S.made(y, d), S.peak(y, d), r, d, S.mean(y, d), sp))), {==})))
+
+law old_sound:
+  for +p: S.T
+  for +q: S.T
+  for +st: B.St
+  for +r: S.D
+  for +d: S.D
+  for +f: F3(B.rboth(B.an(p, st), B.an(q, st)))
+  for +pre: Pre(st, r, d)
+  for ihp: IH(p)
+  for ihq: IH(q)
+  SR(B.rboth(B.an(p, st), B.an(q, st)), 1n+Nat.add(S.time(p, d), S.time(q, d)), 1n+Nat.add(S.made(p, d), S.made(q, d)), 1n+Nat.add(S.peak(p, d), S.peak(q, d)), r, d, S.Pair{S.mean(p, d), S.mean(q, d)})
+
+def old_sound(p, q, st, r, d, f, pre, ihp, ihq):
+  rboth_s(B.an(p, st), B.an(q, st), S.time(p, d), S.made(p, d), S.peak(p, d), S.time(q, d), S.made(q, d), S.peak(q, d), r, d, S.mean(p, d), S.mean(q, d), f, ihp(st, r, d, gh_mk(p, S.left(d), st, r, d, rboth_f1(B.an(p, st), B.an(q, st), f), pre, {==})), ihq(st, r, d, gh_mk(q, S.left(d), st, r, d, rboth_f2(B.an(p, st), B.an(q, st), f), pre, {==})))
+
+law no_sound:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +r: S.D
+  for +d: S.D
+  for +f: F3(B.rboth(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st)))))))
+  for +pre: Pre(st, r, d)
+  for ihp: IH(p)
+  for ihy: IH(y)
+  for ihb: IH(b)
+  SR(B.rboth(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st)))))), 1n+Nat.add(S.time(p, d), S.time(S.Then{y, b}, d)), 1n+Nat.add(S.made(p, d), S.made(S.Then{y, b}, d)), 1n+Nat.add(S.peak(p, d), S.peak(S.Then{y, b}, d)), r, d, S.Pair{S.mean(p, d), S.mean(S.Then{y, b}, d)})
+
+def no_sound(p, y, b, st, r, d, f, pre, ihp, ihy, ihb):
+  +fq = rboth_f2(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st))))), f)
+  +sy = ihy(st, r, d, gh_mk(y, S.left(d), st, r, d, rthen_f1(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st)))), fq), pre, {==}))
+  rboth_s(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st))))), S.time(p, d), S.made(p, d), S.peak(p, d), S.time(S.Then{y, b}, d), S.made(S.Then{y, b}, d), S.peak(S.Then{y, b}, d), r, d, S.mean(p, d), S.mean(S.Then{y, b}, d), f, ihp(st, r, d, gh_mk(p, S.left(d), st, r, d, rboth_f1(B.an(p, st), B.rthen(y, B.an(y, st), B.an(b, B.next(B.ro(B.an(y, st))))), f), pre, {==})), then_gen(y, b, B.next(B.ro(B.an(y, st))), r, d, B.an(y, st), fq, sy, ihb, h => h))
+
+law whole_sound:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +j: B.St
+  for +r: S.D
+  for +d: S.D
+  for +eqpb: {p == b : S.T}
+  for +em: {B.jn(st, B.next(B.ro(B.an(y, st)))) == Some{j} : Maybe<&2, B.St>}
+  for +f: F3(B.rboth(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j))))
+  for +pre: Pre(st, r, d)
+  for ihp: IH(p)
+  for ihy: IH(y)
+  for ihb: IH(b)
+  SR(B.rboth(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j))), 1n+Nat.add(S.time(p, d), S.time(S.Then{y, b}, d)), 1n+Nat.add(S.made(p, d), S.made(S.Then{y, b}, d)), 1n+Nat.add(S.peak(p, d), S.peak(S.Then{y, b}, d)), r, d, S.Pair{S.mean(p, d), S.mean(S.Then{y, b}, d)})
+
+def whole_sound(p, y, b, st, j, r, d, eqpb, em, f, pre, ihp, ihy, ihb):
+  +fq = rboth_f2(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j)), f)
+  +sy = ihy(st, r, d, gh_mk(y, S.left(d), st, r, d, rthen_f1(y, B.an(y, st), B.an(p, j), fq), pre, {==}))
+  rboth_s(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j)), S.time(p, d), S.made(p, d), S.peak(p, d), S.time(S.Then{y, b}, d), S.made(S.Then{y, b}, d), S.peak(S.Then{y, b}, d), r, d, S.mean(p, d), S.mean(S.Then{y, b}, d), f, ihp(j, r, d, gh_mk(p, S.left(d), j, r, d, rboth_f1(B.an(p, j), B.rthen(y, B.an(y, st), B.an(p, j)), f), jn_pl(st, B.next(B.ro(B.an(y, st))), j, r, d, em, pre), {==})), (%Equal.sym(S.T, p, b, eqpb) : SR(B.rthen(y, B.an(y, st), B.an(_, j)), 1n+Nat.add(S.time(y, d), S.time(b, S.mean(y, d))), Nat.add(S.made(y, d), S.made(b, S.mean(y, d))), Nat.max(S.peak(y, d), Nat.add(S.made(y, d), S.peak(b, S.mean(y, d)))), r, d, S.mean(b, S.mean(y, d))); then_gen(y, b, j, r, d, B.an(y, st), (%eqpb : F3(B.rthen(y, B.an(y, st), B.an(_, j))); fq), sy, ihb, h => jn_pr(st, B.next(B.ro(B.an(y, st))), j, nroot(B.ro(B.an(y, st)), y, r, d), S.mean(y, d), em, h))))
+
+law tails_sound:
+  for +x: S.T
+  for +a: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +j: B.St
+  for +r: S.D
+  for +d: S.D
+  for +e1: {Bool.and(B.ispath(x), B.eqT(a, b)) == True{} : Bool}
+  for +em: {B.jn(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st)))) == Some{j} : Maybe<&2, B.St>}
+  for +f: F3(B.rboth(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j))))
+  for +pre: Pre(st, r, d)
+  for ihy: IH(y)
+  for ihb1: IH(b)
+  for ihb2: IH(b)
+  SR(B.rboth(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j))), 1n+Nat.add(S.time(S.Then{x, a}, d), S.time(S.Then{y, b}, d)), 1n+Nat.add(S.made(S.Then{x, a}, d), S.made(S.Then{y, b}, d)), 1n+Nat.add(S.peak(S.Then{x, a}, d), S.peak(S.Then{y, b}, d)), r, d, S.Pair{S.mean(S.Then{x, a}, d), S.mean(S.Then{y, b}, d)})
+
+def tails_sound(x, a, y, b, st, j, r, d, e1, em, f, pre, ihy, ihb1, ihb2):
+  +fp = rboth_f1(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j)), f)
+  +fq = rboth_f2(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j)), f)
+  +sy = ihy(st, r, d, gh_mk(y, S.left(d), st, r, d, rthen_f1(y, B.an(y, st), B.an(b, j), fq), pre, {==}))
+  rboth_s(B.rthen(x, B.apath(x, st), B.an(b, j)), B.rthen(y, B.an(y, st), B.an(b, j)), S.time(S.Then{x, a}, d), S.made(S.Then{x, a}, d), S.peak(S.Then{x, a}, d), S.time(S.Then{y, b}, d), S.made(S.Then{y, b}, d), S.peak(S.Then{y, b}, d), r, d, S.mean(S.Then{x, a}, d), S.mean(S.Then{y, b}, d), f, (%Equal.sym(S.T, a, b, eqT_ok(a, b, and_r(B.ispath(x), B.eqT(a, b), e1))) : SR(B.rthen(x, B.apath(x, st), B.an(b, j)), 1n+Nat.add(S.time(x, d), S.time(_, S.mean(x, d))), Nat.add(S.made(x, d), S.made(_, S.mean(x, d))), Nat.max(S.peak(x, d), Nat.add(S.made(x, d), S.peak(_, S.mean(x, d)))), r, d, S.mean(_, S.mean(x, d))); then_gen(x, b, j, r, d, B.apath(x, st), fp, path_sr(x, st, r, d, pre, and_l(B.ispath(x), B.eqT(a, b), e1)), ihb2, h => jn_pl(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st))), j, nroot(B.ro(B.apath(x, st)), x, r, d), S.mean(x, d), em, h))), then_gen(y, b, j, r, d, B.an(y, st), fq, sy, ihb1, h => jn_pr(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st))), j, nroot(B.ro(B.an(y, st)), y, r, d), S.mean(y, d), em, h)))
+
+law wk_sound:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +r: S.D
+  for +d: S.D
+  for c2: Bool
+  for m2: Maybe<&2, B.St>
+  for +e2: {B.eqT(p, b) == c2 : Bool}
+  for +em2: {B.jn(st, B.next(B.ro(B.an(y, st)))) == m2 : Maybe<&2, B.St>}
+  for +f: F3(B.bq(B.pwk(c2, m2), y, B.an(y, st), st, s => B.an(p, s), s => B.an(b, s)))
+  for +pre: Pre(st, r, d)
+  for ihp: IH(p)
+  for ihy: IH(y)
+  for ihb: IH(b)
+  SR(B.bq(B.pwk(c2, m2), y, B.an(y, st), st, s => B.an(p, s), s => B.an(b, s)), 1n+Nat.add(S.time(p, d), S.time(S.Then{y, b}, d)), 1n+Nat.add(S.made(p, d), S.made(S.Then{y, b}, d)), 1n+Nat.add(S.peak(p, d), S.peak(S.Then{y, b}, d)), r, d, S.Pair{S.mean(p, d), S.mean(S.Then{y, b}, d)})
+
+def wk_sound(p, y, b, st, r, d, c2, m2, e2, em2, f, pre, ihp, ihy, ihb):
+  match c2:
+    case True{}:
+      match m2:
+        case Some{+j}:
+          whole_sound(p, y, b, st, j, r, d, eqT_ok(p, b, e2), em2, f, pre, ihp, ihy, ihb)
+        case None{}:
+          no_sound(p, y, b, st, r, d, f, pre, ihp, ihy, ihb)
+    case False{}:
+      no_sound(p, y, b, st, r, d, f, pre, ihp, ihy, ihb)
+
+law tt_sound:
+  for +x: S.T
+  for +a: S.T
+  for +y: S.T
+  for +b: S.T
+  for +st: B.St
+  for +r: S.D
+  for +d: S.D
+  for c1: Bool
+  for m1: Maybe<&2, B.St>
+  for c2: Bool
+  for m2: Maybe<&2, B.St>
+  for +e1: {Bool.and(B.ispath(x), B.eqT(a, b)) == c1 : Bool}
+  for +em1: {B.jn(B.next(B.ro(B.apath(x, st))), B.next(B.ro(B.an(y, st)))) == m1 : Maybe<&2, B.St>}
+  for +e2: {B.eqT(S.Then{x, a}, b) == c2 : Bool}
+  for +em2: {B.jn(st, B.next(B.ro(B.an(y, st)))) == m2 : Maybe<&2, B.St>}
+  for +f: F3(B.bq(B.por(B.ptk(c1, x, m1), B.pwk(c2, m2)), y, B.an(y, st), st, s => B.an(S.Then{x, a}, s), s => B.an(b, s)))
+  for +pre: Pre(st, r, d)
+  for ihp: IH(S.Then{x, a})
+  for ihy: IH(y)
+  for ihb1: IH(b)
+  for ihb2: IH(b)
+  SR(B.bq(B.por(B.ptk(c1, x, m1), B.pwk(c2, m2)), y, B.an(y, st), st, s => B.an(S.Then{x, a}, s), s => B.an(b, s)), 1n+Nat.add(S.time(S.Then{x, a}, d), S.time(S.Then{y, b}, d)), 1n+Nat.add(S.made(S.Then{x, a}, d), S.made(S.Then{y, b}, d)), 1n+Nat.add(S.peak(S.Then{x, a}, d), S.peak(S.Then{y, b}, d)), r, d, S.Pair{S.mean(S.Then{x, a}, d), S.mean(S.Then{y, b}, d)})
+
+def tt_sound(x, a, y, b, st, r, d, c1, m1, c2, m2, e1, em1, e2, em2, f, pre, ihp, ihy, ihb1, ihb2):
+  match c1:
+    case True{}:
+      match m1:
+        case Some{+j}:
+          tails_sound(x, a, y, b, st, j, r, d, e1, em1, f, pre, ihy, ihb1, ihb2)
+        case None{}:
+          wk_sound(S.Then{x, a}, y, b, st, r, d, c2, m2, e2, em2, f, pre, ihp, ihy, ihb1)
+    case False{}:
+      wk_sound(S.Then{x, a}, y, b, st, r, d, c2, m2, e2, em2, f, pre, ihp, ihy, ihb1)
+
+law both_q:
+  for +p: S.T
+  for +y: S.T
+  for +b: S.T
+  for +n: S.D
+  for +st: B.St
+  for +r: S.D
+  for +d: S.D
+  for +hyp: GenH(S.Both{p, S.Then{y, b}}, n, st, r, d)
+  for ihp: IH(p)
+  for ihy: IH(y)
+  for ihb1: IH(b)
+  for ihb2: IH(b)
+  GenS(S.Both{p, S.Then{y, b}}, n, st, r, d)
+
+def both_q(p, y, b, n, st, r, d, hyp, ihp, ihy, ihb1, ihb2):
+  match p:
+    case S.Same{}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Drop{}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Left{}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Right{}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Both{+p1, +q1}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Then{+p1, +q1}:
+      tt_sound(p1, q1, y, b, st, r, d, Bool.and(B.ispath(p1), B.eqT(q1, b)), B.jn(B.next(B.ro(B.apath(p1, st))), B.next(B.ro(B.an(y, st)))), B.eqT(S.Then{p1, q1}, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1, ihb2)
+    case S.If{+c1, +p1, +q1}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Iter{+h1}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Lit{+k1}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+    case S.Prim{+o1}:
+      wk_sound(p, y, b, st, r, d, B.eqT(p, b), B.jn(st, B.next(B.ro(B.an(y, st)))), {==}, {==}, gh_f(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), gh_p(S.Both{p, S.Then{y, b}}, n, st, r, d, hyp), ihp, ihy, ihb1)
+
 # The run on shapes is sound: for a term, what it says of the steps, the
 # cells and the answer holds; and for a loop that runs on from a state a
 # turn keeps the shape of, what a turn says holds of all its turns.
@@ -7851,11 +8856,67 @@ def sound(t, n, mode, st, j, r, d, hyp):
         case False{}:
           leaf_s(st, B.rgt(B.shof(st)), 1n, r, d, S.right(d), gh_p(S.Right{}, n, st, r, d, hyp), rgt_ok(B.shof(st), ec(st, r), em(st, r), d, pre_in(st, r, d, gh_p(S.Right{}, n, st, r, d, hyp))))
     case S.Both{+p, +q}:
-      match mode:
-        case True{}:
-          Unit{}
-        case False{}:
-          rboth_s(B.an(p, st), B.an(q, st), S.time(p, d), S.made(p, d), S.peak(p, d), S.time(q, d), S.made(q, d), S.peak(q, d), r, d, S.mean(p, d), S.mean(q, d), gh_f(S.Both{p, q}, n, st, r, d, hyp), sound(p, S.left(d), False{}, st, j, r, d, gh_mk(p, S.left(d), st, r, d, rboth_f1(B.an(p, st), B.an(q, st), gh_f(S.Both{p, q}, n, st, r, d, hyp)), gh_p(S.Both{p, q}, n, st, r, d, hyp), {==})), sound(q, S.left(d), False{}, st, j, r, d, gh_mk(q, S.left(d), st, r, d, rboth_f2(B.an(p, st), B.an(q, st), gh_f(S.Both{p, q}, n, st, r, d, hyp)), gh_p(S.Both{p, q}, n, st, r, d, hyp), {==})))
+      match q:
+        case S.Same{}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Drop{}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Left{}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Right{}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Both{+p2, +q2}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Then{+p2, +q2}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              both_q(p, p2, q2, n, st, r, d, hyp, (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(p2, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q2, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q2, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.If{+c2, +p2, +q2}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Iter{+h2}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Lit{+k2}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
+        case S.Prim{+o2}:
+          match mode:
+            case True{}:
+              Unit{}
+            case False{}:
+              old_sound(p, q, st, r, d, gh_f(S.Both{p, q}, n, st, r, d, hyp), gh_p(S.Both{p, q}, n, st, r, d, hyp), (+s2 => +r2 => +d2 => h2 => sound(p, S.left(d2), False{}, s2, j, r2, d2, h2)), (+s2 => +r2 => +d2 => h2 => sound(q, S.left(d2), False{}, s2, j, r2, d2, h2)))
     case S.Then{+p, +q}:
       match mode:
         case True{}:

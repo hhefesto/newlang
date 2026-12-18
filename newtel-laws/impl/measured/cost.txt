@@ -1,5 +1,5 @@
-row counter 10: cost 5 3 ms 0 
-row counter 100: cost 5 3 ms 0 
+row counter 10: cost 5 3 ms 1 
+row counter 100: cost 5 3 ms 1 
 row counter 1000: cost 5 3 ms 0 
 row counter 10000: cost 5 3 ms 0 
 row counter 100000: cost 5 3 ms 0 
@@ -20,6 +20,6 @@ row sumlist 10: cost 153 53 ms 0
 row sumlist 100: cost 1413 413 ms 0 
 row sumlist 1000: cost 14013 4013 ms 1 
 row sumlist 10000: cost 140013 40013 ms 14 
-row loop 20000000: cost 160000007 9 ms 9042 
-row maptree 12 10000: cost 409657343 65536 ms 43810 
-row sumrange 12 10000: cost 493539323 65535 ms 52639 
+row loop 20000000: cost 160000007 9 ms 8686 
+row maptree 12 10000: cost 409657343 65536 ms 39762 
+row sumrange 12 10000: cost 493539323 65535 ms 47986 

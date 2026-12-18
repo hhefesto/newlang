@@ -486,8 +486,6 @@ def startz(n: Nat, +g: G, +g1: G, z: Nat) -> Val:
 #          else those of `slow`
 # h, where a form has it: is there a loop inside (is it heavy).
 type Code is Data:
-  Bin{h: Bool, o: S.Op, p: Code, q: Code}
-  Path{a: Bool, b: Bool}
   Same{}
   Drop{}
   Left{}
@@ -504,6 +502,8 @@ type Code is Data:
   SpinP{g: G, x: G, y: G}
   SpinZ{g: G, f: G, slow: Code}
   Fork{p: Code, q: Code}
+  Bin{h: Bool, o: S.Op, p: Code, q: Code}
+  Path{a: Bool, b: Bool}
 
 def heavy(c: Code) -> Bool:
   match c:

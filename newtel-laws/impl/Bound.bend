@@ -885,6 +885,233 @@ def riter(ok: Bool, st: St, +i0: Sh, r0: R, +j: Sh, r2: R) -> R:
                 case R{t2, m2, g2, o2}:
                   loopr(qb(numb(lft(a))), qb(cellsb(i0)), qb(cellsb(j)), t0, qadd(m0, g0), t2, qadd(m2, g2), join(False{}, i0, j))
 
+# Sharing
+# -------
+
+# A Both whose two halves run the same term, each on a part of the datum
+# (map over a tree), or where one half runs the other after a step (a
+# range split in two): that term is run on shapes once, on a shape that
+# holds what each half sees, and both halves use the one answer. So a
+# tree of 2^k such halves is run on shapes k times, not 2^k.
+
+def eqO(a: S.Op, b: S.Op) -> Bool:
+  match a:
+    case S.Add{}:
+      match b:
+        case S.Add{}:
+          True{}
+        case _:
+          False{}
+    case S.Sub{}:
+      match b:
+        case S.Sub{}:
+          True{}
+        case _:
+          False{}
+    case S.Mul{}:
+      match b:
+        case S.Mul{}:
+          True{}
+        case _:
+          False{}
+    case S.Div{}:
+      match b:
+        case S.Div{}:
+          True{}
+        case _:
+          False{}
+    case S.Lt{}:
+      match b:
+        case S.Lt{}:
+          True{}
+        case _:
+          False{}
+    case S.Eq{}:
+      match b:
+        case S.Eq{}:
+          True{}
+        case _:
+          False{}
+    case S.Bits{}:
+      match b:
+        case S.Bits{}:
+          True{}
+        case _:
+          False{}
+    case S.Nodes{}:
+      match b:
+        case S.Nodes{}:
+          True{}
+        case _:
+          False{}
+    case S.Cells{}:
+      match b:
+        case S.Cells{}:
+          True{}
+        case _:
+          False{}
+
+# Are two terms the same text.
+def eqT(a: S.T, b: S.T) -> Bool:
+  match a:
+    case S.Same{}:
+      match b:
+        case S.Same{}:
+          True{}
+        case _:
+          False{}
+    case S.Drop{}:
+      match b:
+        case S.Drop{}:
+          True{}
+        case _:
+          False{}
+    case S.Left{}:
+      match b:
+        case S.Left{}:
+          True{}
+        case _:
+          False{}
+    case S.Right{}:
+      match b:
+        case S.Right{}:
+          True{}
+        case _:
+          False{}
+    case S.Both{p, q}:
+      match b:
+        case S.Both{p2, q2}:
+          Bool.and(eqT(p, p2), eqT(q, q2))
+        case _:
+          False{}
+    case S.Then{p, q}:
+      match b:
+        case S.Then{p2, q2}:
+          Bool.and(eqT(p, p2), eqT(q, q2))
+        case _:
+          False{}
+    case S.If{c, p, q}:
+      match b:
+        case S.If{c2, p2, q2}:
+          Bool.and(eqT(c, c2), Bool.and(eqT(p, p2), eqT(q, q2)))
+        case _:
+          False{}
+    case S.Iter{h}:
+      match b:
+        case S.Iter{h2}:
+          eqT(h, h2)
+        case _:
+          False{}
+    case S.Lit{k}:
+      match b:
+        case S.Lit{k2}:
+          Nat.is_eq(k, k2)
+        case _:
+          False{}
+    case S.Prim{o}:
+      match b:
+        case S.Prim{o2}:
+          eqO(o, o2)
+        case _:
+          False{}
+
+# A term that only takes a part of its datum.
+def ispath(t: S.T) -> Bool:
+  match t:
+    case S.Same{}:
+      True{}
+    case S.Left{}:
+      True{}
+    case S.Right{}:
+      True{}
+    case _:
+      False{}
+
+# What the run on shapes says of such a term (as an does).
+def apath(t: S.T, +st: St) -> R:
+  match t:
+    case S.Same{}:
+      R{Kc{1n}, Kc{0n}, Kc{0n}, wrap(st, shof(st))}
+    case S.Left{}:
+      R{Kc{1n}, Kc{0n}, Kc{0n}, wrap(st, lft(shof(st)))}
+    case S.Right{}:
+      R{Kc{1n}, Kc{1n}, Kc{0n}, wrap(st, rgt(shof(st)))}
+    case _:
+      R{Inf{}, Inf{}, Inf{}, OAbs{any()}}
+
+# One state that holds what each of two hold, where both are the datum
+# the costs are asked of.
+def jn(a: St, b: St) -> Maybe<&2, St>:
+  match a:
+    case Ex{x}:
+      match b:
+        case Ex{y}:
+          Some{Ex{join(False{}, x, y)}}
+        case Ab{y}:
+          None{}
+    case Ab{x}:
+      None{}
+
+type Plan is Data:
+  PNo{}
+  PTails{x: S.T, j: St}
+  PWhole{j: St}
+
+def ptk(ok: Bool, x: S.T, j: Maybe<&2, St>) -> Plan:
+  match ok:
+    case False{}:
+      PNo{}
+    case True{}:
+      match j:
+        case None{}:
+          PNo{}
+        case Some{s}:
+          PTails{x, s}
+
+def pwk(ok: Bool, j: Maybe<&2, St>) -> Plan:
+  match ok:
+    case False{}:
+      PNo{}
+    case True{}:
+      match j:
+        case None{}:
+          PNo{}
+        case Some{s}:
+          PWhole{s}
+
+def por(a: Plan, b: Plan) -> Plan:
+  match a:
+    case PNo{}:
+      b
+    case PTails{+x, j}:
+      PTails{x, j}
+    case PWhole{j}:
+      PWhole{j}
+
+# Both{p, Then{y, b}}, with sy what y's answer is: the halves are
+# Then{x, a} and Then{y, b} with a and b the same, x and y parts of the
+# datum (PTails); or p and b are the same (PWhole).
+def ptails(p: S.T, +b: S.T, +st: St, +sy: St) -> Plan:
+  match p:
+    case S.Then{+x, a}:
+      ptk(Bool.and(ispath(x), eqT(a, b)), x, jn(next(ro(apath(x, st))), sy))
+    case _:
+      PNo{}
+
+def plan(+p: S.T, +b: S.T, +st: St, +sy: St) -> Plan:
+  por(ptails(p, b, st, sy), pwk(eqT(p, b), jn(st, sy)))
+
+def bq(pl: Plan, +y: S.T, +ry: R, +st: St, fp: St -> R, fb: St -> R) -> R:
+  match pl:
+    case PNo{}:
+      rboth(fp(st), rthen(y, ry, fb(next(ro(ry)))))
+    case PTails{+x, j}:
+      +rt = fb(j)
+      rboth(rthen(x, apath(x, st), rt), rthen(y, ry, rt))
+    case PWhole{j}:
+      +rp = fp(j)
+      rboth(rp, rthen(y, ry, rp))
+
 # The run of t on shapes.
 def an(t: S.T, +st: St) -> R:
   match t:
@@ -896,8 +1123,13 @@ def an(t: S.T, +st: St) -> R:
       R{Kc{1n}, Kc{0n}, Kc{0n}, wrap(st, lft(shof(st)))}
     case S.Right{}:
       R{Kc{1n}, Kc{1n}, Kc{0n}, wrap(st, rgt(shof(st)))}
-    case S.Both{p, q}:
-      rboth(an(p, st), an(q, st))
+    case S.Both{+p, +q}:
+      match q:
+        case S.Then{+y, +b}:
+          +ry = an(y, st)
+          bq(plan(p, b, st, next(ro(ry))), y, ry, st, s => an(p, s), s => an(b, s))
+        case +q2:
+          rboth(an(p, st), an(q2, st))
     case S.Then{+p, q}:
       +rp = an(p, st)
       rthen(p, rp, an(q, next(ro(rp))))
