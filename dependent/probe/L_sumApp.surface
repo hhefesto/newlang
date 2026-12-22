@@ -1,0 +1,1 @@
+law sumApp xs ys = sum (append xs ys) == sum xs + sum ys

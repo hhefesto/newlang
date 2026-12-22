@@ -1,0 +1,12 @@
+
+rep n x ensures \r -> length r == n
+rep 0 _ = []
+rep n x = x : rep (n - 1) x
+
+zipSame xs ys requires length xs == length ys
+              ensures \r -> length r == length xs
+zipSame [] [] = []
+zipSame (x:xs) (y:ys) = (x, y) : zipSame xs ys
+
+pairUp :: Nat -> Nat -> Nat -> List (Nat, Nat)
+pairUp n x y = zipSame (rep n x) (rep (n + 1) y)

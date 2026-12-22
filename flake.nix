@@ -148,6 +148,18 @@
       telParity = inCompare "parity" [ (newlangFor nixpkgs.legacyPackages.${proofSystem}) proofPkgs.diffutils proofPkgs.findutils ] ''
         bash parity.sh "$(command -v newlang)" ${nl}/bin/nl ${telomare}/bin/telomare ${./examples} inputs | tee $out
       '';
+      # dependent/bend: three laws of newlang's prelude that its checker
+      # does not accept, proved by hand in Bend (dependent/README.md)
+      dependentProofs = proofPkgs.runCommandCC "newlang-dependent-proofs" {
+        nativeBuildInputs = [ proofTools ];
+      } ''
+        export HOME=$TMPDIR BEND_NO_TELEMETRY=1
+        cp -r ${./dependent/bend} d
+        chmod -R u+w d
+        cd d
+        bend PROOF.bend --verdict 2>&1 | tee $out
+        grep -qx 'ALL PROOFS CHECK' $out
+      '';
       onProofSystem = pkgs: nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == proofSystem);
     in
     {
@@ -166,6 +178,7 @@
         nl-proofs = nlProofs;
         nl-parity = nlParity;
         tel-parity = telParity;
+        dependent-proofs = dependentProofs;
       });
 
       apps = forAllSystems (pkgs: {

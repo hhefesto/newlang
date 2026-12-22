@@ -1,0 +1,1 @@
+law mapLen f xs = length (map f xs) == length xs

@@ -1,6 +1,12 @@
 #!/usr/bin/env zsh
 # bench.zsh NEWLANG NL TELOMARE TLB [EXAMPLES] [REPS] [LIMIT] [TABLES]
 #
+# Optional, from the environment: NEWTEL, newtel's command
+# (impl/bin/newtel on the branch newtel-laws), with NEWTEL_EXAMPLES, its
+# impl/examples (counter.nt, gcd.nt, sumlist.nt), adds newtel's columns;
+# a C compiler on PATH (newlang's `compile` links with it) adds newlang's
+# native x86-64 executables.
+#
 # The same three programs (counter, gcd, sumlist) in newlang
 # (EXAMPLES/*.surface, built once to .core) and in telomare-laws' language
 # (*.tel beside this script), on inputs of growing size, one input a
@@ -9,7 +15,8 @@
 #
 #   speed.tsv    a whole session's wall seconds, its start included, in
 #                telomare (one core), newlang's interpreter, newlang's
-#                arena (its default back end), nl with the library
+#                arena (its default back end), newlang's native
+#                executable (`newlang compile`), newtel, nl with the library
 #                native (the digits model's step) and nl with nothing
 #                native (the reference model's step); and whether those
 #                that answered in time answered the same.
@@ -40,11 +47,16 @@ examples=${5:-$here/../examples}; reps=${6:-3}; limit=${7:-60}
 tables=" ${8:-speed bounds ahead counted} "
 out=$(mktemp -d)
 
-# best CMD...: the least wall seconds of REPS runs, or `none`
+# best IN CMD...: the least wall seconds of REPS runs, each reading IN
+# from its start, or `none`. (Redirecting the whole call instead gives the
+# runs one stdin: a command that reads fd 0 reads it only in the first run,
+# and the later runs see an empty input. That was so in the tables of
+# 2026-12-17 for newlang's interpreter and arena; see README.md.)
 best() {
+  local in=$1; shift
   local b=1e9 s e i
   for i in {1..$reps}; do
-    s=$EPOCHREALTIME; timeout $limit "$@" > /dev/null 2>&1
+    s=$EPOCHREALTIME; timeout $limit "$@" < $in > /dev/null 2>&1
     (( $? == 124 )) && { print none; return }
     e=$EPOCHREALTIME
     (( e - s < b )) && b=$(( e - s ))
@@ -91,53 +103,66 @@ for m in reference digits; do
   mkdir -p $out/$m
   for p in counter gcd sumlist; do
     $newlang build $examples/$p.surface -o $out/$m --model $m > /dev/null 2>&1
+    [[ $m == reference ]] && $newlang compile $examples/$p.surface -o $out/$p.exe > /dev/null 2>&1
     for n in ${=sizes[$p]}; do input $p $n > $out/$p.$n.in; done
   done
 done
 
 [[ $tables == *" speed "* ]] && {
-  print "program\tsize\twhat\ttelomare_s\tnewlang_interpreter_s\tnewlang_arena_s\tnl_s\tnl_reference_s\tanswers"
+  print "program\tsize\twhat\ttelomare_s\tnewlang_interpreter_s\tnewlang_arena_s\tnewlang_native_s\tnewtel_s\tnl_s\tnl_reference_s\tanswers"
   for p in counter gcd sumlist; do
     for n in ${=sizes[$p]}; do
       i=$out/$p.$n.in
       c=$out/reference/$p.core; k=$out/reference/$p.cost.core
       d=$out/digits/$p.core; e=$out/digits/$p.cost.core
-      guard $p.tel best $telomare $here/$p.tel < $i; t=$REPLY
-      guard $p.int best $newlang run $c --backend interpreter < $i; h=$REPLY
-      guard $p.arena best $newlang run $c < $i; r=$REPLY
-      guard $p.nl best $nl run-plain digits $d $e 0 $i; b=$REPLY
-      guard $p.nlref best $nl run-plain reference $c $k 0 $i; f=$REPLY
+      guard $p.tel best $i $telomare $here/$p.tel; t=$REPLY
+      guard $p.int best $i $newlang stream $c --backend interpreter; h=$REPLY
+      guard $p.arena best $i $newlang stream $c; r=$REPLY
+      x=none; [[ -x $out/$p.exe ]] && { guard $p.exe best $i $out/$p.exe; x=$REPLY }
+      w=none; [[ -n $NEWTEL ]] && { guard $p.nt best $i $NEWTEL $NEWTEL_EXAMPLES/$p.nt; w=$REPLY }
+      guard $p.nl best /dev/null $nl run-plain digits $d $e 0 $i; b=$REPLY
+      guard $p.nlref best /dev/null $nl run-plain reference $c $k 0 $i; f=$REPLY
       # the answers of those that answered in time, telomare's without its first 0
       all=()
       [[ $t == none ]] || all+=("$(ans $telomare $here/$p.tel < $i | sed 1d)")
-      [[ $h == none ]] || all+=("$(ans $newlang run $c --backend interpreter < $i)")
-      [[ $r == none ]] || all+=("$(ans $newlang run $c < $i)")
+      [[ $h == none ]] || all+=("$(ans $newlang stream $c --backend interpreter < $i)")
+      [[ $r == none ]] || all+=("$(ans $newlang stream $c < $i)")
+      [[ $x == none ]] || all+=("$(ans $out/$p.exe < $i)")
+      [[ $w == none ]] || all+=("$(ans $NEWTEL $NEWTEL_EXAMPLES/$p.nt < $i)")
       [[ $b == none ]] || all+=("$(ans $nl run-plain digits $d $e 0 $i)")
       [[ $f == none ]] || all+=("$(ans $nl run-plain reference $c $k 0 $i)")
       same="same ($#all)"
       for a in $all; do [[ -n $a && $a == $all[1] ]] || same=DIFFER; done
-      print "$p\t$n\t$(what $p $n)\t$t\t$h\t$r\t$b\t$f\t$same"
+      print "$p\t$n\t$(what $p $n)\t$t\t$h\t$r\t$x\t$w\t$b\t$f\t$same"
     done
   done
 } | tee $here/speed.tsv
 
 [[ $tables == *" bounds "* ]] && {
-  print "program\tsize\ttel_input_cells\ttel_time\ttel_space\ttel_bound_ms\ttel_promised_s\ttel_promised_bytes\tmodel\tnewlang_bound\tnewlang_measured\tnewlang_bound_s\tnl_bound_s"
+  print "program\tsize\ttel_input_cells\ttel_time\ttel_space\ttel_bound_ms\ttel_promised_s\ttel_promised_bytes\tmodel\tnewlang_bound\tnewlang_measured\tnewlang_bound_s\tnl_bound_s\tnewtel_bound\tnewtel_bound_session_s"
   for p in counter gcd sumlist; do
     for n in ${=sizes[$p]}; do
       i=$out/$p.$n.in
       # the second call's two lines: the one on (input, state)
       row=($(timeout $limit $tlb bound $here/$p.tel $i | sed -n '3,4p'))
       tel="$row[1]\t$row[2]\t$row[3]\t$row[5]\t$(( row[2] * 1e-7 + 0.005 ))\t$(( row[3] * 32 + 8388608 ))"
+      # newtel's bound (steps, cells of its Spec.bend), printed before the
+      # step by `newtel --bound`; the wall seconds are the whole session's,
+      # the step's run included
+      nt="none\tnone"
+      [[ -n $NEWTEL ]] && {
+        nb=$(timeout $limit $NEWTEL $NEWTEL_EXAMPLES/$p.nt --bound < $i | sed -n 's/^bound //p')
+        nt="${nb:-none}\t$(best $i $NEWTEL $NEWTEL_EXAMPLES/$p.nt --bound)"
+      }
       for m in reference digits; do
         x=$($nl boundary 0 "$(<$i)")
-        guard $p.$m.h best $newlang eval $out/$m/$p.cost.core $x; h=$REPLY
-        guard $p.$m.b best $nl eval $out/$m/$p.cost.core $x; b=$REPLY
+        guard $p.$m.h best /dev/null $newlang eval $out/$m/$p.cost.core $x; h=$REPLY
+        guard $p.$m.b best /dev/null $nl eval $out/$m/$p.cost.core $x; b=$REPLY
         bd=none
         [[ $h == none ]] || bd=$(val $newlang eval $out/$m/$p.cost.core $x)
         [[ $b == none ]] || { bn=$(val $nl eval $out/$m/$p.cost.core $x); [[ $bd == none ]] && bd=$bn; [[ $bn == $bd ]] || bd="DIFFER $bd $bn" }
         guard $p.$m.ms val $nl measure $m $out/$m/$p.core 0 "$(<$i)"; ms=${REPLY%%$'\n'*}
-        print "$p\t$n\t$tel\t$m\t$bd\t$ms\t$h\t$b"
+        print "$p\t$n\t$tel\t$m\t$bd\t$ms\t$h\t$b\t$nt"
       done
     done
   done
@@ -149,7 +174,7 @@ done
     for n in ${=sizes[$p]}; do
       i=$out/$p.$n.in
       row=($(timeout $limit $tlb ahead $here/$p.tel $i | sed -n '3p'))
-      print "$p\t$n\t$row[1]\t$row[2]\t$row[3]\t$(best $tlb ahead $here/$p.tel $i)"
+      print "$p\t$n\t$row[1]\t$row[2]\t$row[3]\t$(best /dev/null $tlb ahead $here/$p.tel $i)"
     done
   done
 } | tee $here/ahead.tsv
@@ -159,6 +184,6 @@ done
   for n in 10 100 1000 8000; do
     i=$out/short.$n.in; print $n > $i
     row=($(timeout $limit $tlb count $here/counter-short.tel $i | sed -n '3,4p'))
-    print "$n\t$row[1]\t$row[2]\t$row[3]\t$row[4]\t$row[5]\t$(best $telomare $here/counter-short.tel < $i)\t$row[8]"
+    print "$n\t$row[1]\t$row[2]\t$row[3]\t$row[4]\t$row[5]\t$(best $i $telomare $here/counter-short.tel)\t$row[8]"
   done
 } | tee $here/counted.tsv

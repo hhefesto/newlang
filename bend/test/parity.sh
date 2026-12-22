@@ -19,7 +19,7 @@ one() {
     run-plain) flags="" ;;
   esac
   # shellcheck disable=SC2086
-  "$newlang" run "$d/$p.core" --backend interpreter $flags --model "$m" < "$inputs/$p.in" > "$d/$way.hs" 2>&1
+  "$newlang" stream "$d/$p.core" --backend interpreter $flags --model "$m" < "$inputs/$p.in" > "$d/$way.hs" 2>&1
   "$nl" "$way" "$m" "$d/$p.core" "$d/$p.cost.core" 0 "$inputs/$p.in" > "$d/$way.bend" 2>&1
   if cmp -s "$d/$way.hs" "$d/$way.bend"; then
     echo "same $p $m $way: $(wc -l < "$d/$way.hs") lines"

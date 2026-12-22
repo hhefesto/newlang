@@ -1,0 +1,1 @@
+law appAssoc xs ys zs = append (append xs ys) zs === append xs (append ys zs)

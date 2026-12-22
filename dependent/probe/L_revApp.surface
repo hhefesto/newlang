@@ -1,0 +1,1 @@
+law revApp xs ys = reverse (append xs ys) === append (reverse ys) (reverse xs)

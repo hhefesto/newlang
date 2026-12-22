@@ -1,0 +1,16 @@
+
+rep n x ensures \r -> length r == n
+rep 0 _ = []
+rep n x = x : rep (n - 1) x
+
+vhead xs requires length xs > 0
+vhead (x:_) = x
+
+zipSame xs ys requires length xs == length ys
+              ensures \r -> length r == length xs
+zipSame [] [] = []
+zipSame (x:xs) (y:ys) = (x, y) : zipSame xs ys
+
+-- wrong on purpose: rep n may be empty, and the lengths differ
+firstOf :: Nat -> Nat -> Nat
+firstOf n x = vhead (rep n x)

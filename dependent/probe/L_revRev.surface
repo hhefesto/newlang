@@ -1,0 +1,1 @@
+law revRev xs = reverse (reverse xs) === xs

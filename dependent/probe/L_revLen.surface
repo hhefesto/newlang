@@ -1,0 +1,1 @@
+law revLen xs = length (reverse xs) == length xs

@@ -1,0 +1,24 @@
+-- Length-indexed lists without a new type former: the index lives in
+-- contracts (spec 9.2) and the prover carries it from call to call.
+
+rep n x ensures \r -> length r == n
+rep 0 _ = []
+rep n x = x : rep (n - 1) x
+
+-- vhead consumes a vector of length at least 1
+vhead xs requires length xs > 0
+vhead (x:_) = x
+
+-- zipping two vectors of one length n gives one of length n
+zipSame xs ys requires length xs == length ys
+              ensures \r -> length r == length xs
+zipSame [] [] = []
+zipSame (x:xs) (y:ys) = (x, y) : zipSame xs ys
+
+-- a caller's index is discharged by rep's promise, not by a test
+firstOf :: Nat -> Nat -> Nat
+firstOf n x = vhead (rep (n + 1) x)
+pairUp :: Nat -> Nat -> Nat -> List (Nat, Nat)
+pairUp n x y = zipSame (rep n x) (rep n y)
+
+law zipLen n x y = length (zipSame (rep n x) (rep n y)) == n

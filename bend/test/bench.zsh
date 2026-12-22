@@ -29,7 +29,7 @@ for p in counter gcd sumlist shapes tree; do
         run-measure) flags=(--measure) ;;
         run-plain) flags=() ;;
       esac
-      h=$(best $newlang run $d/$p.core --backend interpreter $flags --model $m)
+      h=$(best $newlang stream $d/$p.core --backend interpreter $flags --model $m)
       b=$(best $nl $way $m $d/$p.core $d/$p.cost.core 0 $in)
       print "$p\t$m\t$way\t$h\t$b"
     done

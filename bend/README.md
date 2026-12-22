@@ -3,8 +3,14 @@
 `nl` is newlang's interpreter host written again in
 [Bend](https://github.com/bendlang/bend) (2.0.39): it reads the `.core`
 and `.cost.core` files that `newlang build` writes and answers what
-`newlang eval` and `newlang run --backend interpreter --cost --measure`
-answer, line for line.
+`newlang eval` and `newlang stream --backend interpreter --cost --measure`
+(`run` before 6f9d830) answer, line for line.
+
+Written against newlang at e676e31 (2026-12-17). On 2026-12-22 it was
+checked again against newlang at 6f9d830, 91 commits later, whose core
+is the same seven forms: `test/parity.sh` gives 40 runs of 40 the same,
+with only `run` changed to `stream` in the script. The speed tables below
+are still those of e676e31.
 
 ```sh
 nix build .#nl                       # the binary, result/bin/nl

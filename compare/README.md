@@ -1,17 +1,27 @@
-# newlang, nl and telomare-laws, run on the same programs
+# newlang, nl, newtel and telomare-laws, run on the same programs
 
 Three of newlang's example programs written again in telomare-laws' own
-language, and the same inputs through four runners: telomare-laws'
-command (`telomare`, Bend, at 76ecb5b), newlang's interpreter and its
-arena (GHC and C, at e676e31), and `nl`, newlang's core in Bend
-(`../bend`). What is compared is speed, and the bound each gives for a
-step before running it. The deck (`../deck`, slides 21 to 23) draws the
-tables here as graphs.
+language, and the same inputs through seven runners:
+
+- telomare-laws' command (`telomare`, Bend, at 76ecb5b);
+- newlang at 6f9d830 (GHC, C and x86-64): its interpreter, its arena,
+  and the native executable `newlang compile` writes;
+- newtel's command (`impl/bin/newtel`, Bend, the branch `newtel-laws` at
+  e699ac5) on its implementer's own versions of the programs
+  (`impl/examples/*.nt`);
+- `nl`, newlang's core in Bend (`../bend`), with the library native and
+  with nothing native.
+
+What is compared is speed, and the bound each gives for a step before
+running it. The deck (`../deck`, slides 6 and 7) draws the tables here as
+graphs.
 
 ```sh
 nix build .#telomare                 # result/bin/telomare and result/bin/tlb
 nix build .#checks.x86_64-linux.tel-parity -L    # the same answers, 39 of them
-zsh compare/bench.zsh NEWLANG NL result/bin/telomare result/bin/tlb   # the four tables
+# newtel's columns need NEWTEL and NEWTEL_EXAMPLES; the native column a C compiler on PATH
+NEWTEL=.../newtel-laws/impl/bin/newtel NEWTEL_EXAMPLES=.../newtel-laws/impl/examples \
+  zsh compare/bench.zsh NEWLANG NL result/bin/telomare result/bin/tlb   # the four tables
 ```
 
 ## What is here
@@ -24,69 +34,100 @@ zsh compare/bench.zsh NEWLANG NL result/bin/telomare result/bin/tlb   # the four
 | `Tlb.bend` | `tlb`: telomare-laws' `T.time` and `T.space` for each call of a session (`bound`), with the counted run `T.run` beside them (`count`), or without running the last call (`ahead`). It imports telomare-laws' `Spec.bend`, `impl/Telomare.bend` and `impl/Lang.bend`. |
 | `parity.sh`, `inputs/` | the check: the five `.tel` files against newlang's interpreter and `nl`, answer by answer. |
 | `bench.zsh` | the times and the bounds, written to the four tables. |
-| `speed.tsv`, `bounds.tsv`, `ahead.tsv`, `counted.tsv` | the tables, as `bench.zsh` printed them on olimpo (16 cores) on 2026-12-17, best of 3, one run at a time. |
+| `speed.tsv`, `bounds.tsv`, `ahead.tsv`, `counted.tsv` | the tables, as `bench.zsh` printed them on olimpo (8 cores, 16 threads) on 2026-12-22, best of 3, one run at a time, newlang at 6f9d830 (those of 2026-12-17, newlang at e676e31, are in git at 19265c6; see the correction below). |
 
 telomare-laws is a flake input of the root: the commit a6da84c of
 hhefesto/stand-in-language (branch `telomare-laws-blind`), whose tree is
 that of telomare-laws' 76ecb5b, a local repository. Beside this file it
 is `./telomare-laws`, a link that is not committed.
 
-## What the tables say
+## What the tables say (2026-12-22, newlang at 6f9d830)
+
+Every row's answers are the same in every runner that answered in time
+(`speed.tsv`, the column `answers`), and `nl` computes the same bounds
+as newlang in every row where both answered (`bounds.tsv` has no
+`DIFFER`).
 
 **Speed** (`speed.tsv`: a session of one input, the whole process).
 
-- On small inputs all four take 3 to 7 ms: their start.
-- telomare-laws' time grows with the numbers themselves, since the
-  number n is n pairs: about 0.17 microseconds a unit. 1.67 s to add ten
-  million, 0.47 s for the gcd of 1346269 and 832040, 1.62 s to sum ten
-  thousand thousands. newlang holds integers and stays at 5 to 7 ms. On
-  the counter the two cross between 10,000 and 100,000.
-- `nl` stays with newlang when the library is native (the digits
-  model's step). On the reference model's step, where nothing is native,
-  it is slower than telomare-laws (2.85 s against 1.67 s to add ten
-  million; summing a list: 0.71 s for 100 numbers, over 60 s for 1000).
-  With the library native its time on a long list still grows faster
-  than the list (17 ms for 1000 numbers, 1.15 s for 10,000).
-- Not explained: newlang's interpreter did not sum 10,000 numbers in
-  60 s (nor 3000 in 100 s, one run by hand), where it sums 1000 in
-  4.5 ms and its arena sums 10,000 in 7 ms.
+- **newlang's native executables:** 2.7 to 4.4 ms on all 17 sessions,
+  their start included. They are the fastest runner on 15; newtel is on
+  the other two, by 0.1 ms.
+- **newtel:** 2.9 to 4.8 ms, and 20 ms to read and sum 10,000 numbers.
+- **newlang's interpreter grows with its input:** 0.98 s to add ten
+  million, 25 s to sum 1,000 numbers, and no answer in 60 s for 10,000.
+- **newlang's arena** stays at 7 to 18 ms.
+- **telomare-laws** grows with the numbers, about 0.18 microseconds a
+  unit: 1.78 s to add ten million, 0.53 s for the gcd of 1346269 and
+  832040, 1.77 s to sum ten thousand thousands.
+- **`nl`:** 3.5 to 5.4 ms with the library native, except on long lists
+  (18 ms for 1,000 numbers, 1.21 s for 10,000). With nothing native it
+  is slower than telomare-laws: 2.9 s to add ten million.
 
 **Bounds** (`bounds.tsv`, `ahead.tsv`, `counted.tsv`).
 
-- telomare-laws' bound is a function of the program's text and the
-  input's size. Knowing it costs a process's start, 4 ms, then the time
-  to read the input (0.48 s for ten million cells); the program is not
-  run.
-- For these programs it says little. `T.time` is about 10^11 steps
-  whatever the input, which its constants (100 ns a step and 5 ms;
-  32 bytes a cell and 8 MB) turn into 2.9 hours and 1.6 TB for the
-  counter, 4.2 hours for gcd and 2.7 for sumlist, for runs of 3 ms to
-  1.7 s. The loops are written `^ 32` and the bound counts all 2^32
-  turns. With the loop written `^ 13` the counter is promised 25 to
-  27 ms and takes 3 to 5, and its counted run goes through 33% to 73%
-  of the bounded steps.
-- `gcd-mod.tel`'s bound cannot be computed: it doubles at each of
-  Euclid's turns (the bound reads sizes only, and cannot see that a
-  remainder is smaller than its divisor), and at 32 turns `tlb` stops
-  with `a Nat past the largest immediate 2^48-1`. `gcd.tel` is written
-  as one loop that only moves cells for that reason.
-- newlang's bound is a second program run on the input. It is close:
-  the measured time is 80% to 98% of it in the 27 rows where both were
-  had. Under the reference model, where a numeral costs its length, it
-  is dear: 1 s to bound adding 10,000, 10 s for 100,000, over 60 s for
-  a million, for a step that runs in 5 ms. Under the digits model
-  newlang computes it in 14 to 52 ms up to a list of a hundred numbers.
-- `nl` computes the same bounds in every row where both answered, 2 to
-  4 times slower under the reference model; under digits its time grows
-  with the numbers (6 s at a million) where newlang's does not.
+- **telomare-laws' bound:** a function of the program's text and the
+  input's size. Knowing it costs 4 ms to 0.47 s, the process's start and
+  the time to read the input; the program isn't run. For these programs
+  it says little: 2.7 to 4.2 hours promised for runs of 3 ms to 1.8 s,
+  since the loops are written `^ 32` and the bound counts all 2^32
+  turns. Written `^ 13`, the counter's counted run goes through 33% to
+  73% of the bounded steps.
+- **newlang's predictor** follows the input and is close: the measured
+  time is 80% to 98% of it in the 28 rows where both were had.
+  - Under the digits model it takes 18 to 82 ms to compute, and 0.50 s
+    for 10,000 numbers.
+  - Under the reference model it is 3.4 to 4.1 times faster than at
+    e676e31 on the rows that then took over a second: 0.30 s against
+    1.03 to bound adding 10,000. It is still past 60 s for adding ten
+    million, for the largest gcd and for lists of 100 numbers or more.
+- **newlang's size formula** (new, `build --proof-opt --all-inputs`):
+  for counter, time <= 57 + 17D + 30L + 6LD, which is 3.5 times the
+  measured run at ten million. gcd and sumlist get none (`unbounded loop
+  in cost program, loop body may grow magnitude multiplicatively`).
+- **newtel's bound** comes with its session in 3 to 21 ms. Its
+  closeness to the counted run is in newtel's own `impl/MEASURED.md`
+  (its judge, 2026-12-18): exact, or within 6% in steps, on counter, gcd
+  and sumlist.
+- **`nl`'s predictor runs** are 1.7 times newlang's at the smallest
+  inputs and hundreds of times at the largest, since it lacks the
+  predictor's two native shortcuts.
+
+## A correction: the tables of 2026-12-17
+
+Until 2026-12-22, `best` took its command's input from a redirection of
+the whole call (`guard KEY best CMD... < $i`):
+
+- **What that did:** a command that reads fd 0 read the input in the
+  first of the three runs. The other two saw an empty input, and "the
+  best of three" was then the process's start.
+- **Who was hit:** that was so for newlang's interpreter and arena.
+  `nl` reads its input from a file argument, and telomare-laws read the
+  whole input in every run (timed: 1.84, 1.85 and 1.82 s to add ten
+  million), so their columns were not affected. The bound columns
+  were not affected either: the boundary is an argument.
+- **The check:** timed both ways on 2026-12-22, newlang's interpreter
+  adding ten million took 1.003 s in the first run, then 6.5 ms and
+  4.8 ms on the empty input.
+
+So the 2026-12-17 tables' newlang_interpreter_s and newlang_arena_s
+were the start, not the run (4.6 ms to add ten million), and what was
+said from them is withdrawn:
+
+- newlang's interpreter stays flat;
+- telomare-laws and it cross between 10,000 and 100,000;
+- the unexplained sumlist row: 1,000 numbers take 25 s, not 4.5 ms.
+
+`best` now takes the input file as its first argument and redirects
+each run itself.
 
 ## Limits
 
 - Three small programs, each one loop on numbers or a list of numbers.
   Nothing here has trees or branching data, and nothing telomare-laws'
   `many` or `gpu` could split: it ran on one core.
-- The programs are not translations by G or F (`../deck`, slides 5 to
-  9): they are written by hand in each language, as one would write
+- The programs are not translations by G or F (`../deck`, slides 3
+  and 4): they are written by hand in each language, as one would write
   them. Only their answers are checked to agree, on the inputs in
   `inputs/` and the 17 timed sessions; nothing is proved about them.
 - telomare's first answer, to its call on the atom, has no counterpart

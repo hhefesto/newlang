@@ -16,7 +16,7 @@ one() {
   mkdir -p "$d"
   "$newlang" build "$examples/$p.surface" -o "$d" --model digits > "$d/build.log" 2>&1 || { echo "FAIL $t: build of $p"; return; }
   "$telomare" "$here/$t.tel" < "$inputs/$t.in" 2>&1 | sed 1d > "$d/tel"
-  "$newlang" run "$d/$p.core" --backend interpreter < "$inputs/$t.in" > "$d/hs" 2>&1
+  "$newlang" stream "$d/$p.core" --backend interpreter < "$inputs/$t.in" > "$d/hs" 2>&1
   "$nl" run-plain digits "$d/$p.core" "$d/$p.cost.core" 0 "$inputs/$t.in" > "$d/bend" 2>&1
   if cmp -s "$d/tel" "$d/hs" && cmp -s "$d/tel" "$d/bend" && test "$(wc -l < "$d/tel")" = "$(wc -l < "$inputs/$t.in")"; then
     echo "same $t ($p): $(wc -l < "$d/tel") answers"
