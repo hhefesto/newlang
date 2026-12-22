@@ -1,0 +1,45 @@
+-- Lemmas about the prelude's lists, proved by induction.
+--
+-- Each lemma is a total function. Its recursion is the induction and its
+-- contract is the statement: the checker proves the contract by unfolding
+-- one step and assuming it for the recursive call (spec 12.2, rules 4
+-- and 6). A call to a lemma, even one whose result is never used, gives
+-- the caller the lemma's contract as a fact:
+--
+--   law mapLen f xs = let _ = mapLength f xs in length (map f xs) == length xs
+--
+-- The bare law, without the call, is refused: the checker does not find
+-- the induction by itself. A lemma's value is True and its code is never
+-- run; only laws and contracts call it. The tests in test/cli/Typed.hs
+-- check this module, a client citing it, and wrong variants of both.
+export (mapLength, sumShift, sumAppend, sameNats, sameRefl, appendAssoc)
+
+mapLength f xs ensures \_ -> length (map f xs) == length xs
+mapLength _ [] = True
+mapLength f (_:xs) = mapLength f xs
+
+-- The accumulator comes out of a left sum. Unfolding the fold from 0
+-- gives 0 + x, which is x only when x is a numeral; the elements of an
+-- arbitrary list need not be, so the second call says 0 + x.
+sumShift a xs ensures \_ -> foldl (+) a xs == a + foldl (+) 0 xs
+sumShift _ [] = True
+sumShift a (x:xs) = let p = sumShift (a + x) xs in let q = sumShift (0 + x) xs in p && q
+
+sumAppend a xs ys ensures \_ -> foldl (+) a (append xs ys) == foldl (+) (foldl (+) a xs) ys
+sumAppend _ [] _ = True
+sumAppend a (x:xs) ys = sumAppend (a + x) xs ys
+
+-- Equality of two lists of numerals, element by element. The language's
+-- === compares through an interface only, so list laws state equality
+-- with this instead.
+sameNats [] [] = True
+sameNats (x:xs) (y:ys) = x == y && sameNats xs ys
+sameNats _ _ = False
+
+sameRefl xs ensures \_ -> sameNats xs xs
+sameRefl [] = True
+sameRefl (_:xs) = sameRefl xs
+
+appendAssoc xs ys zs ensures \_ -> sameNats (append (append xs ys) zs) (append xs (append ys zs))
+appendAssoc [] ys zs = sameRefl (append ys zs)
+appendAssoc (_:xs) ys zs = appendAssoc xs ys zs

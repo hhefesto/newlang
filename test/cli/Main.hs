@@ -111,9 +111,10 @@ timeAdmission saved = do
   check (run saved ++ cap 5000) "128\n" ExitSuccess "" ["certified time >= 5282"]
   forM_ ["--max-space","--max-allocation"] $ \field ->
     check (count ++ fits ++ [field,"0"]) "0\n" ExitSuccess "" ["no checked plan meets all ceilings"]
-  -- The reference model cannot certify this traversal. A different
-  -- model's proof must never stand in for a missing certificate.
-  check (run saved ++ fits) "1\n" ExitSuccess "1\n" ["time 89, space 14"]
+  -- The reference model certifies this traversal per record only with
+  -- the numeric loop rule (Recurrence.numericTraversal), with its own
+  -- bound: a different model's proof must never stand in for it.
+  check (run saved ++ fits) "1\n" ExitSuccess "1\n" ["certified time <= 199, skipped prediction"]
   check (run "examples/surface/Window.surface" ++ cap 19 ++ ["--state","1"])
     "1\n2\n" ExitSuccess "(1, 1)\n(1, 2)\n" ["certified time <= 19","time 8, space"]
   -- Both rejection paths leave the previous record as state.
@@ -1053,6 +1054,9 @@ main = withScratch $ \dir -> do
       sizes = dir </> "sizes.core"
       spin = dir </> "spin.core"
       bad = dir </> "bad.core"
+  -- The Bend proofs in proofs/bend/artifact are about this exact output.
+  artifact <- readFile "proofs/bend/artifact/Counter.bend"
+  check ["compile",counter,"--emit","bend"] "" ExitSuccess artifact []
   writeFile bad "-- comment\n\nstep = id | zero\n"
   forM_ [["stream",bad],["eval",bad,"0"]] $ \args ->
     check args "" failure "" [bad ++ ":3:11: unexpected character '|'"]

@@ -185,7 +185,20 @@ the ordinary growth recurrence still applies.
   remains a numeral, grows by at most the left operand's bound and
   costs at most `B` to allocate. The [length example](../examples/surface/Length.surface)
   uses this rule for `1 + length xs`. Either operand losing its numeral
-  proof blocks this rule. Other intrinsics remain inconclusive here.
+  proof blocks this rule.
+* When both operands are numerals with spine bounds `a` and `b`, the
+  digits model prices addition, truncated subtraction and the
+  comparisons by digit counts: one result digit more than the wider
+  operand for addition. Addition and subtraction cost `B` work and `B`
+  cells, comparisons `B` work and one cell. Division with
+  remainder costs a charge in `B²`, the long-division schoolbook bound.
+  A bound with a `B²` term has no `a+bD+cL+dLD` form, so it can admit
+  a record but never yields an all-inputs formula. Multiplication
+  remains inconclusive.
+* The shape lattice has a third kind between numerals and arbitrary
+  trees: a pair of two numerals. Projections of such a pair are
+  numerals. This keeps a loop state such as gcd's `(a, b)` usable by
+  the numeral rules after it is joined with the stopped answer.
 * A repeat whose body explicitly returns a zero flag makes one test
   and at most one body call. Only one split can cost anything. Empty
   fuel skips the body and positive fuel makes the initial split free.
@@ -275,6 +288,42 @@ Both this bound and the ordinary all-inputs formula independently cover
 the published time field. Taking their pointwise minimum preserves
 that inequality. An upper bound above the ceiling cannot establish
 rejection. The host next tries a lower bound.
+
+### Loops with growing magnitudes
+
+The symbolic loop rule needs the body to grow the magnitude by a
+slope of at most one per trip. A body that adds a numeral, as in a
+sum over a list, or a nested loop, can exceed this. For one record
+the trip count and the seed's leaf heights are known constants, so
+[`numericTraversal`](../src/Core/Recurrence.hs) can iterate instead of
+solving a recurrence. The magnitude may stay symbolic.
+
+The grouped rule first takes the stable payload shape as before. It
+then gives every leaf one of two height variables, either all leaves
+together or one leaf apart, and the magnitude a third. The body is
+analysed once. The rule requires the shape to stay stable, the leaf
+heights not to depend on the magnitude and the magnitude to grow with
+coefficient at most one. Then a numeric iteration of the leaf heights,
+which are nondecreasing in the trip, bounds each trip. The charges of
+every trip are evaluated at that trip's heights and summed, with the
+usual test and split charges per trip, stopping early at a fixpoint.
+All coefficients are nonnegative, so evaluating a line at an upper
+bound of its variables gives an upper bound. The cheapest grouping is
+kept.
+
+If that fails, the invariant rule takes constant leaf heights from
+the seed, widens them for at most four rounds until one body step
+maps them into themselves and charges every trip at the invariant.
+Both rules give up past 20,000 trips, so a large record falls back to
+the predictor in milliseconds instead of iterating for seconds.
+
+[`upperUsageAt`](../src/Core/Recurrence.hs) applies these rules per
+record when there is no all-inputs formula, with the boundary leaves
+set to the record's state and input sizes. The bounds are sound but
+loose: they see node counts, not values, so a numeral of value v
+counts as height v. [test/certified.zsh](../test/certified.zsh) checks
+certified against measured time and space over counter, gcd and a
+list sum in both models.
 
 ### Mandatory traversal work
 

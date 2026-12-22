@@ -3,13 +3,13 @@
 -- predictor translates, including its choice of arithmetic intrinsics.
 module Core.Recurrence
   ( Formula(..), atSize, within, render, bounds, timeBound, timeLowerBound, select
-  , upperUsage, lowerUsage
+  , upperUsage, upperUsageAt, lowerUsage
   , Contract, inferContract, cachedContract, contractBounds, boundsWith
   , Bounds, extractionEstimate, extractionOrder, paretoOrder
   ) where
 
 import Control.Monad (unless)
-import Control.Monad.Except (MonadError, liftEither, throwError)
+import Control.Monad.Except (MonadError, catchError, liftEither, throwError)
 import qualified Data.ByteString.Char8 as B
 import Data.Function (on)
 import Data.List (intercalate, minimumBy, nubBy, partition, sortOn, stripPrefix)
@@ -76,7 +76,10 @@ substitute heightBound lengthBound magnitude (Line a b c d) =
 -- Logical structure is independent of predictor metadata. A leaf bounds
 -- every spine in its value. A fork records both actual logical children,
 -- even when the predictor has discarded their individual descriptions.
-data Kind = Numeral | Arbitrary deriving (Eq,Ord,Show,Read)
+-- Pairs: both projections are numerals, as for a numeral itself or a
+-- pair of numerals. Joining a stopped loop's numeral answer with a
+-- running pair of numerals keeps that much. Numeral < Pairs < Arbitrary.
+data Kind = Numeral | Pairs | Arbitrary deriving (Eq,Ord,Show,Read)
 -- A leaf carries an all-spines bound and a possibly tighter outer length.
 data Shape = Empty | Leaf Kind Line Line | Fork !Int Shape Shape deriving (Eq,Ord,Show,Read)
 
@@ -99,7 +102,8 @@ fork a b
 kind :: Shape -> Kind
 kind Empty = Numeral
 kind (Leaf k _ _) = k
-kind (Fork _ Empty r) = kind r
+kind (Fork _ Empty r) | kind r == Numeral = Numeral
+kind (Fork _ l r) | kind l == Numeral, kind r == Numeral = Pairs
 kind Fork{} = Arbitrary
 
 height, spine :: Shape -> Line
@@ -113,16 +117,18 @@ spine Empty = zero
 first, second :: Shape -> Shape
 first (Fork _ l _) = l
 first (Leaf Numeral _ _) = Empty
+first (Leaf Pairs h _) = leaf Numeral h
 first (Leaf Arbitrary h _) = leaf Arbitrary h
 first Empty = Empty
 second (Fork _ _ r) = r
+second (Leaf Pairs h n) = Leaf Numeral h n
 second x = x
 
 join :: Shape -> Shape -> Shape
 join Empty Empty = Empty
 join (Fork _ a b) (Fork _ c d) = fork (join a c) (join b d)
 join x y = Leaf k (cover (height x) (height y)) (cover (spine x) (spine y))
-  where k = if kind x == Numeral && kind y == Numeral then Numeral else Arbitrary
+  where k = max (kind x) (kind y)
 
 -- A loop retains the common tuple prefix and any proven zero or numeral
 -- fields. Use a fresh variable for the maximum height across its leaves.
@@ -137,22 +143,26 @@ fields :: Shape -> Shape -> Line
 fields (Fork _ a b) (Fork _ l r) = cover (fields a l) (fields b r)
 fields _ v = height v
 
--- Ordinary charges + wide charges times B. B bounds the digits of
+-- Ordinary charges + wide charges times B + square charges times B*B.
+-- B bounds the digits of
 -- every intermediate magnitude and is fixed only after composition.
-data Charge = Charge !Line !Line deriving (Show,Read)
+-- Square charges come from intrinsics whose digits price multiplies
+-- the widths of both arguments (divmod); a+bD+cL+dLD cannot hold them.
+data Charge = Charge !Line !Line !Line deriving (Show,Read)
 
 data Summary = Summary
   { shape :: Shape, result :: !Line, peak :: !Line
   , work :: !Charge, allocation :: !Charge, uses :: [String] }
 
-free, tick, wide :: Charge
-free = Charge zero zero
-tick = Charge unit zero
-wide = Charge zero unit
+free, tick, wide, square :: Charge
+free = Charge zero zero zero
+tick = Charge unit zero zero
+wide = Charge zero unit zero
+square = Charge zero zero unit
 
 infixl 6 <+>
 (<+>) :: Charge -> Charge -> Charge
-Charge a b <+> Charge c d = Charge (add a c) (add b d)
+Charge a b e <+> Charge c d f = Charge (add a c) (add b d) (add e f)
 
 identity :: Shape -> Line -> Summary
 identity x m = Summary x m m free free []
@@ -165,7 +175,7 @@ thenRun p q = q {peak = cover (peak p) (peak q),
 
 alternative :: Summary -> Summary -> Summary
 alternative p q =
-  let larger (Charge a b) (Charge c d) = Charge (cover a c) (cover b d)
+  let larger (Charge a b e) (Charge c d f) = Charge (cover a c) (cover b d) (cover e f)
   in Summary (join (shape p) (shape q)) (cover (result p) (result q))
        (cover (peak p) (peak q)) (larger (work p) (work q)) (larger (allocation p) (allocation q))
        (uses p ++ uses q)
@@ -178,17 +188,46 @@ arithmetic p x m =
   let a = first x
       b = second x
       priced y out cost cells = Right (Summary y out (cover m out) (tick <+> cost <+> cells) cells [])
-      fixed k = Charge (constant k) zero
+      fixed k = Charge (constant k) zero zero
       boolean k = priced (leaf Numeral unit) unit (fixed k) tick
       plusK n k = add n (constant k)
   in case (p,common (spine b)) of
-    (PAdd,(k,0)) -> priced (Leaf (kind a) (plusK (height a) k) (plusK (spine a) k)) (plusK m k)
+    (PAdd,(k,0)) -> priced (Leaf (if kind a == Pairs && k > 0 then Arbitrary else kind a) (plusK (height a) k) (plusK (spine a) k)) (plusK m k)
                               (fixed k) (fixed k <+> wide)
     (PAdd,_) | (k,0) <- common (spine a), kind a == Numeral, kind b == Numeral ->
       priced (leaf Numeral (plusK (spine b) k)) (plusK m k) wide wide
     (PMonus,(k,0)) -> priced (Leaf (kind a) (height a) (spine a)) m (fixed (2*k)) wide
     (PLt,(k,0)) -> boolean k
     (PEq,(k,0)) -> boolean k
+    -- Two numerals. The digits model keeps every zero-headed spine as a
+    -- machine numeral (Cost.mkPair), so reading either costs at most B,
+    -- and so does writing a result no larger than the magnitude bound,
+    -- which covers numeral values. These need no bound on the spines.
+    _ | kind a == Numeral, kind b == Numeral -> case p of
+      -- w(b), plus the digits of the sum.
+      PAdd -> priced (leaf Numeral (add (spine a) (spine b))) (add m (spine a)) wide wide
+      -- w(b), plus the digits of the difference.
+      PMonus -> priced (leaf Numeral (spine a)) m wide wide
+      PLt -> priced (leaf Numeral unit) unit wide tick
+      PEq -> priced (leaf Numeral unit) unit wide tick
+      -- (a div b, a mod b), or (0, a) when b = 0: both parts at most a.
+      -- w1(a)*w(b) <= B*B + B, or min(w(a),w(b)) <= B, to compute; the
+      -- quotient, the remainder and the pair cell, at most 3B + 1, to
+      -- write.
+      PDivmod -> priced (fork (leaf Numeral (spine a)) (leaf Numeral (spine a))) (plusK m 1)
+                   (square <+> wide) (tick <+> wide <+> wide <+> wide)
+      PMul -> Left "multiplication without a supported spine bound"
+    -- Any trees. w(v) counts the pairs on v's spine plus the digits of
+    -- its terminal numeral, so w(b) <= spine b + B. add prepends spine b
+    -- zero heads to a, one cell each unless a is a numeral (then the
+    -- digits of the sum); monus walks at most spine b pairs of a.
+    (PAdd,_) -> priced (Leaf (if kind a == Numeral then Numeral else Arbitrary)
+                          (add (height a) (spine b)) (add (spine a) (spine b)))
+                  (add m (spine b)) (Charge (spine b) unit zero) (Charge (spine b) unit zero)
+    (PMonus,_) -> priced (Leaf (kind a) (height a) (spine a)) m
+                    (Charge (scale (spine b) 2) (constant 2) zero) wide
+    (PLt,_) -> priced (leaf Numeral unit) unit (Charge (spine b) unit zero) tick
+    (PEq,_) -> priced (leaf Numeral unit) unit (Charge (spine b) unit zero) tick
     _ -> Left "arithmetic without a supported spine bound"
 
 -- A contract is opaque. The complete compiled specialization, including
@@ -241,7 +280,7 @@ cachedContract dir model term = case standalone model term of
   Left reason -> pure (Left reason,False)
   Right (attach,proof) -> do
     source <- storeTerm dir term
-    let key = artifactKey (B.pack ("contract/1/" ++ modelName model)) [source]
+    let key = artifactKey (B.pack ("contract/2/" ++ modelName model)) [source]
     record <- loadArtifact dir key
     case record >>= readMaybe . B.unpack of
       Just (x,m,h,t,a) -> pure (Right (attach (Summary x m h t a [])),True)
@@ -255,7 +294,7 @@ cachedContract dir model term = case standalone model term of
 -- For display only. Composition uses the open charges below, so all
 -- callees share the caller's bound on intermediate digit widths.
 contractBounds :: Contract -> [(Field,Formula)]
-contractBounds (Contract _ _ _ s) = finish s
+contractBounds (Contract _ _ _ s) = either (const []) id (finish s)
 
 matchCall :: Contracts -> [CodePlan] -> Maybe (String,CodePlan,Summary,[CodePlan])
 matchCall [] _ = Nothing
@@ -274,7 +313,7 @@ applyContract name arg s =
       value Empty = Empty
       value (Leaf k h n) = Leaf k (sub h) (sub n)
       value (Fork count a b) = Fork count (value a) (value b)
-      cost (Charge a b) = Charge (sub a) (sub b)
+      cost (Charge a b c) = Charge (sub a) (sub b) (sub c)
   in thenRun (thenRun arg arg)
        (Summary (value (shape s)) (sub (result s)) (sub (peak s))
                 (cost (work s)) (cost (allocation s)) [name])
@@ -390,7 +429,214 @@ transferResult _ _ out = out
 
 traversal :: MonadError String m => Summarize m -> Maybe Transfer -> CodePlan
           -> Shape -> Line -> m Summary
-traversal go proof body x m = do
+traversal go proof body x m =
+  symbolicTraversal go proof body x m `catchError` \why ->
+    case concrete x m of
+      Just (seed,trips) -> numericTraversal go proof body seed trips m
+      Nothing -> throwError why
+
+-- A loop whose seed and trip count are known numbers (the magnitude
+-- may still be symbolic) arises when a record's two node counts are
+-- substituted before the analysis (upperUsageAt).
+concrete :: Shape -> Line -> Maybe (Shape,Natural)
+concrete x _ = do
+  let known l = case l of Line a 0 0 0 -> Just a; _ -> Nothing
+      lines' Empty = []
+      lines' (Leaf _ h n) = [h,n]
+      lines' (Fork _ a b) = lines' a ++ lines' b
+  trips <- known (spine (first x))
+  mapM_ known (lines' (second x))
+  pure (second x,trips)
+
+-- Cap on the trips counted one at a time. A loop that reaches neither
+-- its trip count nor a fixed point within it stays unproved.
+numericLimit :: Natural
+numericLimit = 20000
+
+-- Two numeric loop rules, for loops whose trip count and seed are known
+-- numbers. That happens once a record's two node counts replace the
+-- size variables before the analysis (upperUsageAt); the magnitude may
+-- still be symbolic. Both rules lean on what the symbolic rule above
+-- assumes too: the analysis of a body is monotone in the shape and the
+-- magnitude it is given, and joining covers every earlier exit.
+--
+-- The symbolic rule gives every leaf of the loop state and the magnitude
+-- one variable v, so a field that grows by another field's height each
+-- trip (a sum into an accumulator) looks like v -> 2v and is refused.
+--
+-- 1. Grouped. Give the leaves of the stable state shape two variables
+--    instead of one (all leaves together, or one leaf apart: each is
+--    tried), and the magnitude a third, z. One symbolic analysis of the
+--    body says how each group's height, the magnitude and the trip's
+--    charges depend on them. Heights must not depend on z, and the
+--    magnitude at most once (coefficient <= 1), so with the result
+--    g + x*b + y*c + k*z, k <= 1, a trip adds at most g + x*b + y*c + 1
+--    to it. The rest are numbers: iterate
+--
+--      u(0) = seed, u(t+1) = max u(t) (heights of the body at u(t))
+--
+--    which bounds the state after t or fewer trips. Trip t is charged
+--    the body's charges at u(t) and the magnitude so far. A fixed point
+--    prices the remaining trips at once.
+--
+-- 2. Invariant. When the body cannot be analysed symbolically (a nested
+--    loop then has symbolic trips), look for numbers U, one per leaf,
+--    with the seed <= U and the body's heights at U again <= U, widening
+--    U a few times. Then every trip runs on a state <= U, and the body
+--    is analysed once, at U, with only the magnitude symbolic.
+numericTraversal :: MonadError String m => Summarize m -> Maybe Transfer -> CodePlan
+                 -> Shape -> Natural -> Line -> m Summary
+numericTraversal go proof body seed trips m0 = do
+  let close template = do
+        h <- go body template input
+        let next = rebase input (join template (second (shape h)))
+        if next == template then pure template else close next
+      fallback why = invariant (start (rebase zero seed)) (4::Int) `catchError` \_ -> throwError why
+  closed <- (Right <$> close (rebase input seed)) `catchError` (pure . Left)
+  case closed of
+    Left why -> fallback why
+    Right structure -> do
+      let n = leafCount structure
+          groupings = replicate n False : [[j == k | j <- [0..n-1]] | n > 1, k <- [0..n-1]]
+          attempt g = (Right <$> grouped structure g) `catchError` (pure . Left)
+      tries <- mapM attempt groupings
+      case [s | Right s <- tries] of
+        [] -> fallback (head ([e | Left e <- tries] ++ ["no grouping"]))
+        ss -> pure (minimumBy (comparing price) ss)
+  where
+    price s = let Charge (Line f _ _ _) (Line w _ _ _) (Line q _ _ _) = work s
+                  Line p _ _ _ = peak s
+                  b = digits p
+              in f + w * b + q * b * b
+    zvar = Line 0 0 0 1
+    -- Leaves at their seed heights, as numbers.
+    start structure = (structure,map number (heightsAt structure seed))
+    number (Line a _ _ _) = a
+    overhead = wide <+> tick
+    ending = case proof of
+      Just Guarded{} -> (free,free)
+      _ -> (tick <+> wide <+> wide,wide <+> wide)
+    finish' structure leaves m high time cells =
+      let final = assign (map constant leaves) structure
+          out = maybe final (\p -> transferResult p seed final) proof
+          (endTime,endCells) = ending
+      in Summary out m (cover high m) (endTime <+> time) (endCells <+> cells) []
+    magnitudeOnly l@(Line _ x y _) = if x == 0 && y == 0 then pure l
+      else throwError "magnitude feeds a height under the numeric rule"
+    grouped structure g = do
+      let var apart = if apart then Line 0 1 0 0 else Line 0 0 1 0
+          template = assign (map var g) structure
+      h <- go body template zvar
+      let out = second (shape h)
+      unless (rebase zero (join template out) == rebase zero structure)
+        (throwError "loop state changes shape under the numeric rule")
+      let heights = heightsAt structure out
+      unless (all (\(Line _ _ _ z) -> z == 0) heights)
+        (throwError "height depends on magnitude under the numeric rule")
+      let Line g0 gx gy gz = result h
+      unless (gz <= 1) (throwError "loop body may grow magnitude multiplicatively")
+      let members apart = [l | (a,l) <- zip g heights, a == apart]
+          ev (b,c) (Line a x y _) = a + x*b + y*c
+          zOf (Line _ _ _ z) = z
+          seeds = start structure
+          group apart = maximum (0 : [v | (a,v) <- zip g (snd seeds), a == apart])
+          next u@(b,c) = ( max b (maximum (0 : map (ev u) (members True)))
+                         , max c (maximum (0 : map (ev u) (members False))) )
+          grow u = ev u (Line g0 gx gy 0) + 1
+          -- A charge at u, with the magnitude m0 + extra: its numeric part.
+          at u extra l = ev u l + zOf l * extra
+          tripTime u e = let Charge f w q = work h in (at u e f + 2,at u e w + 1,at u e q)
+          tripCells u e = let Charge f w q = allocation h in (at u e f + 1,at u e w + 1,at u e q)
+          -- Strict: a long loop must not pile up sums still to be done.
+          plus (a,b,c) (d,e,f) = let !x = a+d; !y = b+e; !z = c+f in (x,y,z)
+          times k (a,b,c) = (k*a,k*b,k*c)
+          loop !t u@(!_,!_) !extra time@(!_,!_,!_) cells@(!_,!_,!_) !high
+            | t == trips = pure (u,extra,time,cells,high)
+            | t >= numericLimit = throwError "loop exceeds the numeric trip limit"
+            | otherwise =
+                let u' = next u
+                    high' = max high (at u extra (peak h))
+                in if u' == u
+                     then let k = trips - t
+                              d = grow u
+                              -- extra grows by d each remaining trip; charges
+                              -- by zOf * d: price all of them at the last one.
+                              last' = extra + k*d
+                          in pure (u,last',time `plus` times k (tripTime u last'),
+                                   cells `plus` times k (tripCells u last'),
+                                   max high' (at u last' (peak h)))
+                     else loop (t+1) u' (extra + grow u) (time `plus` tripTime u extra)
+                            (cells `plus` tripCells u extra) high'
+      ((b,c),extra,(tf,tw,tq),(cf,cw,cq),high) <- loop 0 (group True,group False) 0 (0,0,0) (0,0,0) 0
+      -- The charges' terms in m0 itself, the same on every trip.
+      let Charge wf ww wq = work h
+          Charge af aw aq = allocation h
+          withM k = scale m0 (k*trips)
+          part n l = add (constant n) (withM (zOf l))
+          time = Charge (part tf wf) (part tw ww) (part tq wq)
+          cells = Charge (part cf af) (part cw aw) (part cq aq)
+          m = add m0 (constant extra)
+          high' = add (constant high) (scale m0 (zOf (peak h)))
+      pure (finish' structure [if a then b else c | a <- g] m high' time cells) {uses = uses h}
+    invariant (structure,leaves) rounds = do
+      let template = assign (map constant leaves) structure
+      h <- go body template zvar
+      let out = second (shape h)
+          joined = join template out
+      bounds' <- mapM magnitudeOnly (heightsAt structure out)
+      let wanted = zipWith max leaves (map number bounds')
+          dependsOnZ = any (\(Line _ _ _ z) -> z /= 0) bounds'
+      if dependsOnZ
+        then throwError "height depends on magnitude under the numeric rule"
+        else if rebase zero joined /= rebase zero structure
+          then do
+            -- A coarser shape: start again from the join.
+            let coarser = rebase zero joined
+            hs <- mapM magnitudeOnly (heightsAt coarser joined)
+            if rounds <= 0 || any (\(Line _ _ _ z) -> z /= 0) hs
+              then throwError "loop state changes shape under the numeric rule"
+              else invariant (coarser,map number hs) (rounds - 1)
+        else if wanted /= leaves
+          then if rounds <= 0 then throwError "no numeric loop invariant"
+               else invariant (structure,wanted) (rounds - 1)
+          else do
+            let Line g0 _ _ gz = result h
+            unless (gz <= 1) (throwError "loop body may grow magnitude multiplicatively")
+            let m = add m0 (constant (trips * (g0 + 1)))
+                sub = substitute zero zero m
+                times k (Charge a b q) = Charge (scale a k) (scale b k) (scale q k)
+                Charge wf ww wq = work h
+                Charge af aw aq = allocation h
+                time = times trips (tick <+> Charge (sub wf) (sub ww) (sub wq) <+> overhead)
+                cells = times trips (Charge (sub af) (sub aw) (sub aq) <+> overhead)
+            pure (finish' structure leaves m (sub (peak h)) time cells) {uses = uses h}
+
+-- Leaves in order, and each leaf's line. The bounds of another shape at
+-- the leaves' positions, taking a whole subtree's height at a leaf.
+leafCount :: Shape -> Int
+leafCount Empty = 0
+leafCount Leaf{} = 1
+leafCount (Fork _ a b) = leafCount a + leafCount b
+
+assign :: [Line] -> Shape -> Shape
+assign ls s = fst (go' ls s)
+  where
+    go' xs Empty = (Empty,xs)
+    go' (x:xs) (Leaf k _ _) = (leaf k x,xs)
+    go' [] (Leaf k h n) = (Leaf k h n,[])
+    go' xs (Fork count a b) =
+      let (a',xs') = go' xs a
+          (b',xs'') = go' xs' b
+      in (Fork count a' b',xs'')
+
+heightsAt :: Shape -> Shape -> [Line]
+heightsAt Empty _ = []
+heightsAt Leaf{} y = [height y]
+heightsAt (Fork _ a b) y = heightsAt a (first y) ++ heightsAt b (second y)
+
+symbolicTraversal :: MonadError String m => Summarize m -> Maybe Transfer -> CodePlan
+                  -> Shape -> Line -> m Summary
+symbolicTraversal go proof body x m = do
   let seed = second x
       trips = spine (first x)
       -- Each retry drops a fork, a known zero or a numeral fact. The
@@ -408,8 +654,8 @@ traversal go proof body x m = do
   -- do not add to the logical spine growth on each trip.
   let generic = rebase (add (fields inv seed) (scale trips delta)) inv
       out = maybe generic (\p -> transferResult p seed generic) proof
-      repeatCharge (Charge x y) | (a,0) <- common x, (b,0) <- common y =
-        pure (Charge (scale trips a) (scale trips b))
+      repeatCharge (Charge x y z) | (a,0) <- common x, (b,0) <- common y, (c,0) <- common z =
+        pure (Charge (scale trips a) (scale trips b) (scale trips c))
       repeatCharge _ = throwError "nested traversal has size-dependent work per trip"
       -- Positive fuel and a continue flag make both payload splits
       -- free. Dropping fuel costs at most B. Rebuilding costs one
@@ -429,17 +675,21 @@ traversal go proof body x m = do
 
 -- For L >= 3, a+bL <= qL where q = b+ceil(a/3).
 -- Therefore digits(a+bL) <= D + ceil(log2 q).
-finish :: Summary -> [(Field,Formula)]
+-- A square charge (B*B) has no such form.
+finish :: Summary -> Either String [(Field,Formula)]
 finish s =
   let (a,b) = common (peak s)
       q = max 1 (b + (a+2) `div` 3)
       extra = digits (q-1)
-      price (Charge x y) =
+      price (Charge x y _) =
         let (u,v) = common x
             (w,z) = common y
         in Formula (u+w*extra) w (v+z*extra) z
+      squared (Charge _ _ sq) = sq /= zero
       cells = price (allocation s)
-  in [(Time,price (work s)),(Space,cells),(Allocation,cells)]
+  in if squared (work s) || squared (allocation s)
+       then Left "a charge in the square of the digits has no a+bD+cL+dLD form"
+       else Right [(Time,price (work s)),(Space,cells),(Allocation,cells)]
 
 -- Retain the more precise analysis of bounded computations. The
 -- recurrence fallback bounds extra live space by total allocation.
@@ -451,7 +701,7 @@ boundsFor model term plan = case S.bounds model term of
   Right fs -> Right [(f,Formula a b 0 0) | (f,S.Affine a b) <- fs]
   Left reason -> case summarize (Universal []) plan (leaf Arbitrary input) input of
     Left why -> Left (reason ++ ", " ++ why)
-    Right s -> Right (finish s)
+    Right s -> finish s
 
 -- A caller deciding one record knows both node counts. Keep them separate
 -- in loop trip counts, while descriptions still inherit the full width.
@@ -481,7 +731,7 @@ upperUsage model term =
       price r s i =
         let at (Line a b c d) = a + b*s + c*i + d*size s i
             width = digits (at (peak r))
-            cost (Charge fixed wide) = at fixed + at wide * width
+            cost (Charge fixed w sq) = at fixed + at w * width + at sq * width * width
             cells = cost (allocation r)
         in Usage (cost (work r)) cells cells
       tighter (Usage t s a) (Usage u p b) = Usage (min t u) (min s p) (min a b)
@@ -490,6 +740,33 @@ upperUsage model term =
     Right r -> case general of
       Nothing -> Just (price r)
       Just f -> Just (\s i -> tighter (f s i) (price r s i))
+
+-- | Like upperUsage, and where that has no bound, analyse the step once
+-- more for each record, with its two node counts as numbers. Loops then
+-- have numeric seeds and trip counts, and the numeric loop rule
+-- (numericTraversal) can bound loops the symbolic rule refuses: a sum
+-- into an accumulator, Euclid's remainders. The bound is again an upper
+-- bound on every input with at most these node counts, since each rule
+-- is monotone in the sizes. Nothing means no record can be certified;
+-- a record whose analysis fails gets Nothing.
+upperUsageAt :: Model -> Term -> Maybe (Natural -> Natural -> Maybe Usage)
+upperUsageAt model term = case upperUsage model term of
+  Just f -> Just (\s i -> Just (f s i))
+  Nothing -> Just numeric
+  where
+    plan = compilePlan (model == Digits) term
+    size s i = 2*(s+i)+3
+    numeric s i =
+      let fieldsOf k = fork (leaf k (constant s)) (leaf k (constant i))
+          boundary = fork (fieldsOf Numeral) (fieldsOf Arbitrary)
+          price r =
+            let at (Line a _ _ _) = a
+                width = digits (at (peak r))
+                cost (Charge fixed w sq) = at fixed + at w * width + at sq * width * width
+                cells = cost (allocation r)
+            in Usage (cost (work r)) cells cells
+      in either (const Nothing) (Just . price)
+           (summarize Admission plan boundary (constant (size s i)))
 
 analyze :: Model -> Contracts -> CodePlan -> Either String Summary
 analyze model contracts =
@@ -500,7 +777,7 @@ analyze model contracts =
 -- can lose caller-specific facts, so retain the ordinary proof fallback.
 boundsWith :: Model -> Contracts -> Term -> Either String ([(Field,Formula)],[String])
 boundsWith model contracts term = case analyze model contracts plan of
-  Right s | not (null (uses s)) -> Right (finish s,uses s)
+  Right s | not (null (uses s)), Right fs <- finish s -> Right (fs,uses s)
   _ -> (,[]) <$> boundsFor model term plan
   where plan = compilePlan (model == Digits) term
 
@@ -519,7 +796,7 @@ fits caps bs = all (\(field,limit) -> maybe False (`within` limit) (lookup field
 -- Order whole callers without building predictors. The final analysis
 -- can still succeed for unknown or over-budget estimates.
 extractionEstimate :: Model -> Contracts -> Term -> Either String Bounds
-extractionEstimate model contracts = fmap finish . analyze model contracts . compilePlan (model == Digits)
+extractionEstimate model contracts = (>>= finish) . analyze model contracts . compilePlan (model == Digits)
 
 extractionOrder :: Model -> Contracts -> Bounds -> [(Term,a)] -> [a]
 extractionOrder model contracts caps callers =

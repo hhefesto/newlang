@@ -33,7 +33,7 @@ data Checked = Checked C.Scratch Natural C.Budget Bool
 
 data BindLang = BindHaskell | BindC deriving (Eq, Show)
 
-data EmitKind = EmitExe | EmitObj | EmitAsm | EmitCore deriving (Eq, Show)
+data EmitKind = EmitExe | EmitObj | EmitAsm | EmitCore | EmitBend deriving (Eq, Show)
 
 type Options = [(String,String)]
 
@@ -187,7 +187,8 @@ compileOptions args = do
     Just "obj" -> Right EmitObj
     Just "asm" -> Right EmitAsm
     Just "core" -> Right EmitCore
-    Just other -> Left ("unknown --emit target " ++ other ++ " (expected exe, obj, asm, or core)")
+    Just "bend" -> Right EmitBend
+    Just other -> Left ("unknown --emit target " ++ other ++ " (expected exe, obj, asm, core or bend)")
   let name = lookup "--name" opts
   if name /= Nothing && emit `notElem` [EmitObj,EmitAsm]
     then Left "--name is only supported with --emit obj or --emit asm"

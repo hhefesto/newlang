@@ -60,8 +60,9 @@ usage = unlines
   , "      --max-time N       model time ceiling (build requires a certification scope)"
   , "      --max-space N      model space ceiling (build requires a certification scope)"
   , "      --max-allocation N allocation ceiling, implies --schema allocation"
-  , "  newlang compile FILE [-o PATH] [--emit exe|obj|asm|core] [--name N]"
+  , "  newlang compile FILE [-o PATH] [--emit exe|obj|asm|core|bend] [--name N]"
   , "                         compile to x86-64 or emit just the Core step"
+  , "                         (bend: the step as a module over proofs/bend/Spec.bend)"
   , "                         --compiler emits native code for exe and obj"
   , "                         asm shows the built-in Core backend's listing"
   , "  newlang bindgen FILE.surface --lang haskell|c [-o DIR] [--name N]  generate host bindings"
@@ -166,6 +167,8 @@ main = do
                         ++ show (length fs) ++ " self-hosted functions)")
       case emit of
         EmitCore -> loadStep input >>= emitText . printTerm "step"
+        -- For proofs/bend/artifact, next to proofs/bend/Spec.bend.
+        EmitBend -> loadStep input >>= emitText . printBend "step" "../Spec.bend"
         EmitExe -> native "nl_main" (maybe base id outOpt) True
         EmitObj -> native prefix (maybe (base <.> "o") id outOpt) False
         EmitAsm -> do

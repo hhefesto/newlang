@@ -152,12 +152,12 @@ resourceChecks policy terms budget
               else mapM (evaluate . fmap (\f x -> Usage (f x) 0 0) . Recurrence.timeLowerBound model) terms
       if not single && not (any isJust lows) then pure [] else do
         highs <- if null caps && not single then pure (map (const Nothing) terms)
-                 else mapM (evaluate . Recurrence.upperUsage model) terms
+                 else mapM (evaluate . Recurrence.upperUsageAt model) terms
         let bounds lo hi reserve x =
               let sizes = fstV x
                   price f = f (spineLen (fstV sizes)) (spineLen (sndV sizes))
                   fields r = [(Time,timeUnits r),(Space,reserve + extraSpace r),(Allocation,allocationUnits r)]
-              in (maybe [] (fields . ($ x)) lo, maybe [] (fields . price) hi)
+              in (maybe [] (fields . ($ x)) lo, maybe [] fields (hi >>= price))
         pure (if any isJust lows || any isJust highs then zipWith bounds lows highs else [])
   where
     single = length terms == 1

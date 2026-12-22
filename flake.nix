@@ -23,6 +23,8 @@
           ./lib
           ./runtime
           ./examples
+          # The CLI test compares the compiler's output with this proof artifact.
+          ./proofs/bend/artifact/Counter.bend
           # The checked-test suite shares these modules with the arena studies.
           ./experiments/CheckedStudy.hs
           ./experiments/DispatchFamilies.hs

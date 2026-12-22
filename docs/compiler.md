@@ -40,6 +40,30 @@ See the [language guide](../surface-language.md) for how signatures,
 patterns and recursion affect checking. The [prelude](../prelude.md)
 distinguishes a proved law from an executable property.
 
+The checker does not find inductions for laws by itself. A law such
+as `length (map f xs) == length xs` is refused as written. Write the
+induction as a total function whose contract is the statement and
+cite it in the law:
+
+```haskell
+mapLength f xs ensures \_ -> length (map f xs) == length xs
+mapLength _ [] = True
+mapLength f (_:xs) = mapLength f xs
+
+law mapLen f xs = let _ = mapLength f xs in length (map f xs) == length xs
+```
+
+The recursion is the induction, and the call gives the law the
+contract as a fact. [ListLaws](../examples/surface/ListLaws.surface)
+proves `map` preserves length, the sum of an append and append
+associativity for lists of numerals this way.
+
+The compiler's output can be proved in Bend as well.
+`newlang compile FILE --emit bend` writes the step as a module over the
+Core semantics in [Spec.bend](../proofs/bend/Spec.bend).
+[proofs/bend/artifact](../proofs/bend/artifact/README.md) proves what
+the compiled counter computes.
+
 ### Matching lambda parameters
 
 The [type checker](../src/Surface/Typed/Check.hs) checks the whole row

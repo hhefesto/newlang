@@ -72,6 +72,29 @@ typedTestsWith observe dir = do
   reject "NotBoolean" ["law wrong n = n + 1"] "cannot unify"
   reject "PartialLaw" ["law unsafe = 1 % 0 == 0"] "expected Positive"
   reject "NoEvidence" ["law unknown f n = f n == n"] "cannot prove"
+  -- Proofs by induction, written as total functions with a contract.
+  -- The checker does not find these inductions itself. Each lemma is
+  -- checked, a law that calls one may use its contract, and wrong
+  -- lemmas or wrong uses are refused.
+  copyFile (example "ListLaws") (scratch "ListLaws")
+  success ["check",scratch "ListLaws"] "" >>= \out -> unless (out == "ok\n") (fail out)
+  reject "BareMapLength" ["law mapLen f xs = length (map f xs) == length xs"] "postcondition"
+  accept "CitedMapLength" ["import ListLaws",
+    "law mapLen f xs = let _ = mapLength f xs in length (map f xs) == length xs"]
+  accept "CitedSumAppend" ["import ListLaws",
+    "law sumApp xs ys = let p = sumAppend 0 xs ys in let q = sumShift (sum xs) ys in sum (append xs ys) == sum xs + sum ys"]
+  accept "CitedAppendAssoc" ["import ListLaws",
+    "law appAssoc xs ys zs = let _ = appendAssoc xs ys zs in sameNats (append (append xs ys) zs) (append xs (append ys zs))"]
+  reject "HalfSumAppend" ["import ListLaws",
+    "law sumApp xs ys = let p = sumAppend 0 xs ys in sum (append xs ys) == sum xs + sum ys"] "postcondition"
+  reject "WrongCitedLaw" ["import ListLaws",
+    "law mapLen f xs = let _ = mapLength f xs in length (map f xs) == length xs + 1"] "postcondition"
+  reject "WrongLemma" ["wrong f xs ensures \\_ -> length (map f xs) == length xs + 1",
+    "wrong _ [] = True","wrong f (_:xs) = wrong f xs"] "postcondition"
+  reject "NoInduction" ["lazy f xs ensures \\_ -> length (map f xs) == length xs",
+    "lazy _ [] = True","lazy _ (_:_) = True"] "postcondition"
+  reject "OneShift" ["shift a xs ensures \\_ -> foldl (+) a xs == a + foldl (+) 0 xs",
+    "shift _ [] = True","shift a (x:xs) = shift (a + x) xs"] "postcondition"
   api "lib/Algebra.surface" ["interface Field a extends DivisionRing a, IntegralDomain a",
     "law reciprocalRight x requires x !== empty","interface BooleanAlgebra a",
     "interface AbelianGroup a","interface Quasigroup a","interface LieRing a",
