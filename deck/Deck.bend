@@ -38,7 +38,7 @@ def src.dep(+what: String) -> String:
 def s.title() -> D.Slide:
   D.Slide{"compare and contrast", "newlang and telomare-laws: two total languages over the same trees", [
     D.P{"Both are point-free languages over binary trees with one leaf, made so that a program's time and space are bounded before it runs. Their cores share six forms and differ in two things: how a program branches, and how it repeats."},
-    D.P{"This is the short deck: twelve slides. The cores and the one real difference between them, with the two translations that carry programs across (G and F(w)), then what newlang changed in five days (it is at 6f9d830 now), the same three programs run in all five implementations, their bounds, and the bound across four iterations, where each is stronger and where it lacks; newtel (a language built from laws alone), dependent types in newlang beside Bend and Agda, and what follows. The long deck of 2026-12-16 to 18 is `deck/` at 19265c6."},
+    D.P{"This is the short deck: sixteen slides. The cores and the one real difference between them, with the two translations that carry programs across (G and F(w)), then what newlang changed in five days (it is at 6f9d830 now), the same three programs run in all five implementations, their bounds, and the bound across four iterations, where each is stronger and where it lacks; newtel (a language built from laws alone), dependent types in newlang beside Bend and Agda, then what changed on the branch ouro (newlang 6f9d830 and one commit: certified bounds for gcd and sumlist, Bend proofs about the compiler's own output, and the three list laws proved), and what follows. The long deck of 2026-12-16 to 18 is `deck/` at 19265c6."},
     D.Cards{[
       D.Card{"6", "forms the two cores share: identity, the leaf, pairing, two projections, composition", D.KMeasured{}, src.both()},
       D.Card{"31", "laws about the two translations, level by level up to adjunction, each proved in Bend", D.KProved{}, src.law("all 31")},
@@ -293,7 +293,7 @@ def s.dep() -> D.Slide:
       ["the length in the type, `Vec n a`", "no: the length lives beside the type", "yes: `Vec(A, n)`, a type computed from n (its guide shows no inductive families)", "yes: an inductive family, `Vec A n`"],
       ["a wrong length refused before the run (`vhead (rep n x)`, unequal zips)", "yes: cannot prove the precondition", "yes: Sigma expected, Vec observed", "yes: `n != suc n`"],
       ["a law about any type: `append` is associative", "no: `===` needs one abstract interface parameter", "yes: `{a == b : T}`", "yes: an equality type (written in the file, 3 lines)"],
-      ["a proof finished by hand, by induction", "no: a bounded prover, and no way past it", "yes: a def of the law's name; the recursive call is the hypothesis", "yes: the same, `cong suc (map-length f xs)`"],
+      ["a proof finished by hand, by induction", "yes: a lemma, a total function with an `ensures` contract, cited by the law (this slide said no until 2026-12-22: slide 14)", "yes: a def of the law's name; the recursive call is the hypothesis", "yes: the same, `cong suc (map-length f xs)`"],
       ["proving with no help", "yes: `Vec.surface`, `length (reverse xs)` and `length (take n xs)` need no proof", "in part: only what computes (`{==}`)", "in part: only what computes (`refl`)"],
       ["every function ends", "yes: a loop that never shrinks is refused (spec 11.2)", "yes: one decreasing self-call; mutual recursion refused; `@unsafe` opts out", "yes: mutual recursion accepted; `--safe` allows no way out"],
       ["a consistent theory of types", "no types as terms, so none needed", "in part: `Type : Type` and a non-positive type are accepted; sound by a wall between live and dead code, proved in Lean", "yes: `Set : Set` and a non-positive type are refused"],
@@ -303,26 +303,179 @@ def s.dep() -> D.Slide:
       ["a bound on cost before the run", "yes: every step predicted; counter's certified", "no", "no"]],
       src.three("probe/Loop, Twice; bend/Vec.bend and Bad, Bad2; bend/probe/TypeInType, Positivity, Affine, Erased, Mutual, NonTerm; agda/Laws.agda and bad, bad2, sumw; agda/probe/Linear, Mutual, TypeInType, Positivity, Erased, NonTerm. Bend's kernel: its guide; Agda's checker: its documentation")},
     D.Shares{k.has(), [
-      sh.has("newlang 6f9d830", 5, 1, 6),
+      sh.has("newlang 6f9d830", 6, 1, 5),
       sh.has("Bend 2.0.39", 9, 2, 1),
       sh.has("Agda 2.8.0.2", 8, 1, 3)],
       src.three("the twelve rows of the table above, counted; newlang's 'no types as terms' counted as lacking")},
-    D.Pre{"-- newlang (probe/L_mapLen.surface): the law, and no way to prove it\nlaw mapLen f xs = length (map f xs) == length xs\n--   cannot prove: the postcondition of @L_mapLen.@law.mapLen must hold\n\n# Bend (bend/LAWS.bend, PROOF.bend): the law is a type, the proof a def of it\nlaw map_length:\n  for ~f: Nat -> Nat\n  for xs: List<Nat>\n  {P.len(~Nat, P.map(~Nat, ~Nat, ~f, xs)) == P.len(~Nat, xs) : Nat}\n\ndef Laws.map_length(f, xs):\n  match xs:\n    case Nil{}:\n      {==}\n    case h <> t:\n      ih = Laws.map_length(~f, t)\n      Equal.cong(Nat, Nat, n => 1n+n, P.len(~Nat, P.map(~Nat, ~Nat, ~f, t)), P.len(~Nat, t), ih)\n\n-- Agda (agda/Laws.agda)\nmap-length : {A B : Set} (f : A -> B) (xs : List A) -> length (map f xs) == length xs\nmap-length f []        = refl\nmap-length f (x :: xs) = cong suc (map-length f xs)"},
+    D.Pre{"-- newlang (probe/L_mapLen.surface): the law alone is refused (with a lemma cited it is proved: slide 14)\nlaw mapLen f xs = length (map f xs) == length xs\n--   cannot prove: the postcondition of @L_mapLen.@law.mapLen must hold\n\n# Bend (bend/LAWS.bend, PROOF.bend): the law is a type, the proof a def of it\nlaw map_length:\n  for ~f: Nat -> Nat\n  for xs: List<Nat>\n  {P.len(~Nat, P.map(~Nat, ~Nat, ~f, xs)) == P.len(~Nat, xs) : Nat}\n\ndef Laws.map_length(f, xs):\n  match xs:\n    case Nil{}:\n      {==}\n    case h <> t:\n      ih = Laws.map_length(~f, t)\n      Equal.cong(Nat, Nat, n => 1n+n, P.len(~Nat, P.map(~Nat, ~Nat, ~f, t)), P.len(~Nat, t), ih)\n\n-- Agda (agda/Laws.agda)\nmap-length : {A B : Set} (f : A -> B) (xs : List A) -> length (map f xs) == length xs\nmap-length f []        = refl\nmap-length f (x :: xs) = cong suc (map-length f xs)"},
     D.Morph{"proof", M.m.proof(), src.dep("bend/PROOF.bend, Laws.map_length; each goal as `bend --check-only` prints it with `?name` in that line's place")},
     D.Tbl{["law (true)", "newlang 6f9d830", "Bend 2.0.39", "Agda 2.8.0.2"], [
-      ["`length (map f xs) == length xs`", "cannot prove", "`map_length`: 7 lines", "`map-length`: 3 lines"],
-      ["`sum (append xs ys) == sum xs + sum ys`", "cannot prove", "`sum_append`, with 4 lemmas", "`sum-append`, with 4 lemmas"],
-      ["`append (append xs ys) zs === append xs (append ys zs)`", "cannot state", "`append_assoc`: 7 lines", "`append-assoc`: 4 lines"],
+      ["`length (map f xs) == length xs`", "refused alone; proved citing a lemma (slide 14)", "`map_length`: 7 lines", "`map-length`: 3 lines"],
+      ["`sum (append xs ys) == sum xs + sum ys`", "refused alone; proved citing two lemmas (slide 14)", "`sum_append`, with 4 lemmas", "`sum-append`, with 4 lemmas"],
+      ["`append (append xs ys) zs === append xs (append ys zs)`", "cannot state for any type; for lists of numerals, proved citing a lemma (slide 14)", "`append_assoc`: 7 lines", "`append-assoc`: 4 lines"],
       ["a wrong version of each (`sum xs + sum xs`, and so on)", "", "refused, all three", "refused (`sum xs + sum xs`)"]],
       src.three("probe/L_mapLen, L_sumApp, L_appAssoc.surface; bend/PROOF.bend `--verdict`: ALL PROOFS CHECK; agda/Laws.agda: checked; Agda's wrong version in its check, Bend's three run by hand (dependent/README.md)")},
     D.Facts{[
-      D.Fact{D.KTested{}, "Bend and Agda prove all three laws that newlang 6f9d830 cannot, about the same definitions (sum a left fold from 0, as newlang's prelude has it), and refuse the same wrong uses of `Vec` that newlang refuses. Agda's proofs are shorter: it infers the two sides of an equation that Bend's `Equal.cong` and `Equal.trans` take as arguments.", src.three("the checks `dependent-proofs` and `dependent-agda`")},
+      D.Fact{D.KTested{}, "Bend and Agda prove all three laws, about the same definitions (sum a left fold from 0, as newlang's prelude has it), and refuse the same wrong uses of `Vec` that newlang refuses. Agda's proofs are shorter: it infers the two sides of an equation that Bend's `Equal.cong` and `Equal.trans` take as arguments.", src.three("the checks `dependent-proofs` and `dependent-agda`")},
       D.Fact{D.KTested{}, "Where Bend is ahead of Agda: values are used at most once unless marked, and a second kernel, with a proof in Lean, checks every proof again. Where Agda is ahead: inductive families (Bend's guide shows none), a hierarchy of universes and a positivity check, and mutual recursion.", src.three("bend/probe and agda/probe")},
       D.Fact{D.KMeasured{}, "Where newlang is ahead of both: it proves the easy laws by itself, with no proof written, and it bounds every step's cost before the run, which neither Bend nor Agda states at all.", src.three("probe/Vec, L_revLen, L_takeLen.surface")}]},
     D.Ul{[
-      "What newlang could take, smallest first (dependent/README.md): (A) proofs as total functions in the surface language, as Bend's are: a law gets a recursive body, which its termination checker already validates as an induction and its prover checks case by case, erased before Core. Recommended first.",
+      "What newlang could take, smallest first (dependent/README.md): (A) proofs as total functions in the surface language, as Bend's are. newlang turned out to have this already: a lemma with a contract, cited by the law, is an induction its checker proves (slide 14). What is left of (A) is finding the induction for a bare law.",
       "(B) indices in signatures as sugar over contracts: `type Vec n a = { xs : List a | length xs == n }`, elaborated to the `ensures` newlang already proves. (C) full dependent types as Agda has them: types as terms, an equality type, universes, bidirectional checking in both of its compilers; not recommended now.",
       "Where it would pay most is cost: a bound in a function's type (`time <= 5 * length xs + 3`), checked by the certifier newlang already has, with a hand proof where it is inconclusive. Neither Bend nor Agda has that to copy. Not tried."]}]}
+
+# ouro: what changed after slide 11
+# ---------------------------------
+
+def src.ouro(+what: String) -> String:
+  "the branch ouro of hhefesto/newlang, newlang 6f9d830 and one commit (ebea286): " ++ what ++ "; run on olimpo, 2026-12-22"
+
+def k.cert() -> List<&2, D.Mark>:
+  [D.Mark{D.HWin{}, "certified for all inputs, and per record"}, D.Mark{D.HEven{}, "certified per record only"}, D.Mark{D.HLose{}, "no certificate: the predictor runs"}]
+
+def s.ouro() -> D.Slide:
+  D.Slide{"ouro: what changed", "Three changes to newlang 6f9d830, on the branch ouro", [
+    D.P{"Slides 7, 8 and 11 left three things open in newlang 6f9d830: gcd and sumlist had no certified bound, newlang's own Bend proofs are about a model of Core rather than about what its compiler writes, and three true laws about lists were refused. The branch ouro (named for the self-hosted compiler) is 6f9d830 and one commit that takes on all three. Each of the next three slides shows one: what was there before, what is there now, and what is still open."},
+    D.Anim{"ouro", 3n, 2n,
+      [D.Band{0n, 1n, "6f9d830", D.ZDev{}}, D.Band{1n, 1n, "the change", D.ZStage{}}, D.Band{2n, 1n, "ouro", D.ZProd{}}],
+      [D.Stop{0n, 0n, "bounds", "counter only", D.ZGate{}},
+       D.Stop{1n, 0n, "Bounds 1", "loop rules, arithmetic", D.ZStage{}},
+       D.Stop{2n, 0n, "5 of 6 certified", "gcd, reference: none", D.ZProd{}},
+       D.Stop{0n, 1n, "proofs", "about a model", D.ZGate{}},
+       D.Stop{1n, 1n, "Proofs 1 and 2", "--emit bend; lemmas", D.ZStage{}},
+       D.Stop{2n, 1n, "proved", "counter; 3 list laws", D.ZProd{}}],
+      [D.Hop{0n, 1n, "Bounds 1", "The certificate's loop rule needs a magnitude that grows at most one per trip. A sum grows by a field each trip, so gcd and sumlist were refused, under both models; and under digits even counter had no all-inputs formula, since digit addition had no rule.", D.Lands{}},
+       D.Hop{1n, 2n, "certified", "ouro adds two numeric loop rules for one record, rules for addition, subtraction, comparison and division on two numerals under digits, and a kind for a pair of numerals. Five of the six program-and-model pairs now have a certificate before the run, sound on all 50 records tried, and loose.", D.Lands{}},
+       D.Hop{3n, 4n, "Proofs 1, 2", "Proofs 1: `newlang compile --emit bend` writes the step a program compiles to as Bend over Spec.bend. Proofs 2: lemmas as total functions with contracts, cited by the laws.", D.Lands{}},
+       D.Hop{4n, 5n, "proved", "Bend proves what the compiled counter computes, for all inputs, about the compiler's own output; and newlang's own checker proves map_length, sum_append and append_assoc, which slide 11 said it could not.", D.Lands{}}],
+      src.ouro("src/Core/Recurrence.hs, app/Main.hs, src/Core/Text.hs, examples/surface/ListLaws.surface, proofs/bend/artifact/; this diagram is written by hand from them")},
+    D.Tiles{k.cert(), [
+      D.Tile{D.HWin{}, "6f9d830: counter, reference"}, D.Tile{D.HLose{}, "6f9d830: counter, digits"},
+      D.Tile{D.HLose{}, "6f9d830: gcd, reference"}, D.Tile{D.HLose{}, "6f9d830: gcd, digits"},
+      D.Tile{D.HLose{}, "6f9d830: sumlist, reference"}, D.Tile{D.HLose{}, "6f9d830: sumlist, digits"}],
+      src.ouro("`newlang build P.surface --all-inputs` and `newlang stream --max-time` on examples/counter, gcd and sumlist, with 6f9d830's compiler")},
+    D.Tiles{k.cert(), [
+      D.Tile{D.HWin{}, "ouro: counter, reference"}, D.Tile{D.HWin{}, "ouro: counter, digits"},
+      D.Tile{D.HLose{}, "ouro: gcd, reference"}, D.Tile{D.HEven{}, "ouro: gcd, digits"},
+      D.Tile{D.HEven{}, "ouro: sumlist, reference"}, D.Tile{D.HEven{}, "ouro: sumlist, digits"}],
+      src.ouro("`newlang build P.surface --all-inputs` and `newlang stream --max-time` on examples/counter, gcd and sumlist, with ouro's compiler")},
+    D.Tbl{["", "6f9d830", "ouro"], [
+      ["certified bounds (Bounds 1)", "counter, reference model: all inputs and per record. Nothing else.", "also counter, digits (all inputs: time <= 30+13D+4L), and per record gcd under digits and sumlist under both"],
+      ["proofs about the compiler's output (Proofs 1)", "none: proofs/bend is about Spec.bend, a model, tied to the Haskell code by a finite test", "`--emit bend`; five laws proved of the compiled counter; a test fails if the compiler's output stops matching the proved file"],
+      ["map_length, sum_append, append_assoc (Proofs 2)", "already provable with a cited lemma, though no file did it and slide 11 said it could not", "examples/surface/ListLaws.surface and nine tests: three accepted, six wrong variants refused"],
+      ["tests", "", "all suites pass, with the three cli tests changed or added for these"]],
+      src.ouro("`git diff 6f9d830` and `cabal test`")}]}
+
+def k.loose() -> List<&2, D.Mark>:
+  [D.Mark{D.HLose{}, "how far above the run the bound is, in powers of ten"}, D.Mark{D.HEven{}, "the rest of ten powers of ten"}]
+
+def sh.loose(+what: String, +tenths: U32) -> D.Share:
+  D.Share{what, [D.Part{D.HLose{}, tenths}, D.Part{D.HEven{}, U32.sub(100, tenths)}]}
+
+def s.obound() -> D.Slide:
+  D.Slide{"ouro: what changed", "Bounds 1: certificates for gcd and sumlist, sound and loose", [
+    D.P{"Given `--max-time`, `newlang stream` tries to prove a record's time before the run and skips the predictor if it can. At 6f9d830 its loop rule gave every leaf of the loop state one variable v and refused a body taking v to 2v, which is any sum into an accumulator. For one record the trip count and the seed's heights are numbers, so ouro iterates instead of solving the recurrence."},
+    D.Anim{"numeric", 4n, 2n,
+      [D.Band{0n, 1n, "the loop", D.ZDev{}}, D.Band{1n, 1n, "6f9d830's rule", D.ZStage{}}, D.Band{2n, 1n, "ouro's rules", D.ZStage{}}, D.Band{3n, 1n, "the record", D.ZProd{}}],
+      [D.Stop{0n, 0n, "a loop", "sum, divmod, add", D.ZDev{}},
+       D.Stop{1n, 0n, "symbolic", "one variable, slope <= 1", D.ZStage{}},
+       D.Stop{1n, 1n, "v -> 2v", "refused", D.ZGate{}},
+       D.Stop{2n, 0n, "grouped", "two heights, one magnitude", D.ZStage{}},
+       D.Stop{2n, 1n, "invariant", "constant heights, widened", D.ZStage{}},
+       D.Stop{3n, 0n, "certified", "time <= X, before the run", D.ZProd{}},
+       D.Stop{3n, 1n, "the predictor", "past 20 000 trips", D.ZGate{}}],
+      [D.Hop{0n, 1n, "all inputs", "First the symbolic rule, as at 6f9d830. counter passes it under both models now: under digits, digit addition on two numerals has a rule at ouro, and it gives time <= 30+13D+4L for all inputs.", D.Lands{}},
+       D.Hop{1n, 2n, "v -> 2v", "sumlist adds each element into its accumulator: v -> 2v, `loop body may grow magnitude multiplicatively`. 6f9d830 stopped here for sumlist, and for gcd, whose remainder is a loop inside the loop.", D.Refused{}},
+       D.Hop{2n, 3n, "numbers", "For one record the trips and the seed are numbers. The grouped rule gives the leaves two variables (all together, or one apart) and the magnitude a third, analyses the body once, and iterates the heights trip by trip, summing each trip's charges.", D.Lands{}},
+       D.Hop{2n, 4n, "nested", "If the body cannot be analysed with symbolic heights, the invariant rule looks for constant heights that one body step keeps, widening them at most four times, and charges every trip at them.", D.Lands{}},
+       D.Hop{3n, 5n, "certified", "sumlist of [1, 2, 3] under digits: certified <= 2 988 in 0.31 ms, measured 181. gcd under digits is certified by the symbolic rule, once a pair of two numerals is a kind of its own: <= 658 824 for (1071, 462) in 7 microseconds, measured 497.", D.Lands{}},
+       D.Hop{3n, 6n, "too long", "Past 20 000 trips the rules give up. [100000, 100000, 100000] falls back to the predictor in 0.09 s. A first version allowed ten million trips and ran out of memory on that record; certified.zsh now fails on a run that dies.", D.Refused{}}],
+      src.ouro("src/Core/Recurrence.hs: traversal, numericTraversal, upperUsageAt; proofs/symbolic-bounds.md, Loops with growing magnitudes. Written by hand from them")},
+    D.Tbl{["program, model, record", "6f9d830", "ouro: certified", "measured", "to certify"], [
+      ["counter, reference, add 10 000 000", "1 180 000 348", "1 180 000 348", "1 032 891 441", "48 us"],
+      ["counter, digits, add 1 000", "none", "4 116", "89", "15 us"],
+      ["counter, digits, add 10 000 000", "none", "40 000 233", "201", "16 us"],
+      ["gcd, digits, (1071, 462)", "none", "658 824", "497", "7 us"],
+      ["gcd, digits, (10946, 6765)", "none", "9 990 498", "2 356", "7 us"],
+      ["gcd, reference, any", "none", "none", "132 051 at (1071, 462)", ""],
+      ["sumlist, digits, [1, 2, 3]", "none", "2 988", "181", "0.31 ms"],
+      ["sumlist, digits, ten of 1000", "none", "2 005 911 307 991", "744", ""],
+      ["sumlist, reference, [1, 2, 3]", "none", "23 311", "283", "0.33 ms"],
+      ["sumlist, reference, a hundred 7s", "none", "35 306 290 465", "793 346", ""],
+      ["sumlist, both, [100000, 100000, 100000]", "none", "none: past 20 000 trips", "321 (digits)", ""]],
+      src.ouro("test/certified.zsh: `newlang stream --max-time --measure` on 25 records a model, 50 in all, its rows certified2.tsv; 6f9d830's from its own compiler on the same records; to certify is the `selection` line")},
+    D.Shares{k.loose(), [
+      sh.loose("counter, reference, add 10 000 000: 1.14 times the run", 1),
+      sh.loose("counter, reference, add 1 000: 1.32 times", 1),
+      sh.loose("sumlist, digits, [1, 2, 3]: 16.5 times", 12),
+      sh.loose("sumlist, digits, ten 1s: 38 times", 16),
+      sh.loose("counter, digits, add 1 000: 46 times", 17),
+      sh.loose("sumlist, reference, [1, 2, 3]: 82 times", 19),
+      sh.loose("sumlist, reference, ten 1s: 273 times", 24),
+      sh.loose("gcd, digits, (1071, 462): 1 326 times", 31),
+      sh.loose("gcd, digits, (10946, 6765): 4 240 times", 36),
+      sh.loose("sumlist, reference, a hundred 7s: 44 503 times", 46),
+      sh.loose("counter, digits, add 10 000 000: 199 006 times", 53),
+      sh.loose("sumlist, reference, ten 1000s: 66 million times", 78),
+      sh.loose("sumlist, digits, ten 1000s: 2.7 billion times", 94)],
+      src.ouro("certified over measured, from certified2.tsv; each bar is ten powers of ten, cut at log10 of the ratio, to a tenth")},
+    D.Facts{[
+      D.Fact{D.KTested{}, "Sound where tried: on all 50 records the certified time is at least the measured one, and every run finishes.", src.ouro("test/certified.zsh, exit 0")},
+      D.Fact{D.KMeasured{}, "Loose: 1.1 to 1.3 times the run for counter under reference (unchanged), 16 to 199 000 times for the new ones, and 66 million (reference) to 2.7 billion (digits) times for ten 1000s. The rules see node counts, not values: a numeral of value v counts as v nodes high, and a sum's accumulator is charged at its largest height on every trip.", src.ouro("certified2.tsv")},
+      D.Fact{D.KOpen{}, "gcd under reference: its loop state joins a stopped answer with a running pair, and neither rule keeps the two apart. That needs shapes with alternatives.", src.ouro("`newlang stream --max-time` on gcd, reference: no certificate")},
+      D.Fact{D.KOpen{}, "gcd for all inputs under digits: its division is charged in B squared, which the a+bD+cL+dLD formula cannot hold (`a charge in the square of the digits has no a+bD+cL+dLD form`).", src.ouro("`newlang build examples/gcd.surface --model digits --all-inputs`")},
+      D.Fact{D.KOpen{}, "Tighter bounds for sumlist need a potential that relates the sum's value to the list's, not a height per field.", src.ouro("proofs/symbolic-bounds.md")}]}]}
+
+def s.olemma() -> D.Slide:
+  D.Slide{"ouro: what changed", "Proofs 2: the three list laws, proved by newlang itself", [
+    D.P{"Slide 11 said newlang 6f9d830 cannot prove `length (map f xs) == length xs`, the sum of an append, or append's associativity, and has no way past its prover. That was wrong. A law as written is refused, but a lemma written as a total function with a contract, and cited by the law, is proved by the checker newlang already has: its recursion is the induction. This is Bend's way, and newlang had it."},
+    D.Morph{"lemma", M.m.lemma(), src.ouro("examples/surface/ListLaws.surface, mapLength, and test/cli/Typed.hs, CitedMapLength; what each step says is written by hand from newlang's spec, 12.2")},
+    D.Pre{"-- examples/surface/ListLaws.surface (ouro)\nsumShift a xs ensures \\_ -> foldl (+) a xs == a + foldl (+) 0 xs\nsumShift _ [] = True\nsumShift a (x:xs) = let p = sumShift (a + x) xs in let q = sumShift (0 + x) xs in p && q\n\nsumAppend a xs ys ensures \\_ -> foldl (+) a (append xs ys) == foldl (+) (foldl (+) a xs) ys\nsumAppend _ [] _ = True\nsumAppend a (x:xs) ys = sumAppend (a + x) xs ys\n\nappendAssoc xs ys zs ensures \\_ -> sameNats (append (append xs ys) zs) (append xs (append ys zs))\nappendAssoc [] ys zs = sameRefl (append ys zs)\nappendAssoc (_:xs) ys zs = appendAssoc xs ys zs\n\n-- the laws, citing them (test/cli/Typed.hs)\nlaw sumApp xs ys = let p = sumAppend 0 xs ys in let q = sumShift (sum xs) ys in sum (append xs ys) == sum xs + sum ys\nlaw appAssoc xs ys zs = let _ = appendAssoc xs ys zs in sameNats (append (append xs ys) zs) (append xs (append ys zs))"},
+    D.Tbl{["test (test/cli/Typed.hs)", "what it is", "6f9d830", "ouro"], [
+      ["BareMapLength", "the law alone, no lemma", "refused", "refused"],
+      ["CitedMapLength", "the law, citing mapLength", "ok", "ok"],
+      ["CitedSumAppend", "sum (append xs ys) == sum xs + sum ys, citing sumAppend and sumShift", "ok", "ok"],
+      ["CitedAppendAssoc", "associativity for lists of numerals, citing appendAssoc", "ok", "ok"],
+      ["HalfSumAppend", "citing sumAppend but not sumShift", "", "refused"],
+      ["WrongCitedLaw", "a lemma cited for a false law (+ 1)", "refused", "refused"],
+      ["WrongLemma", "a false lemma (+ 1)", "", "refused"],
+      ["NoInduction", "a lemma that does not recurse", "", "refused"],
+      ["OneShift", "sumShift with one recursive call, not two", "", "refused"]],
+      src.ouro("`newlang check` on each case, with both commits' compilers; 6f9d830 was run on the first four and the false law; the tests are in Typed.hs at ouro")},
+    D.Claim{D.KDecided{}, "A correction to slide 11: newlang 6f9d830 can prove all three laws, with a lemma cited, and its rows \"cannot prove\" and \"no way past it\" are withdrawn; slide 11 now says so. Two limits stand: the checker does not find an induction for a bare law, and `===` compares only through an interface, so associativity is stated for lists of numerals, with sameNats, not for any type.", src.ouro("the table above")},
+    D.Note{"sumShift makes two recursive calls because unfolding a sum from 0 gives 0 + x, which is x only when x is a numeral, and the elements of a list need not be. With one call (OneShift) it is refused."}]}
+
+def s.oartifact() -> D.Slide:
+  D.Slide{"ouro: what changed", "Proofs 1: Bend proves the program the compiler wrote", [
+    D.P{"newlang's proofs/bend proves 17 laws about Spec.bend, a model of Core; that the compiler agrees with it is a finite test. ouro adds `newlang compile FILE --emit bend`, which writes the step a program compiles to as a Bend module over Spec.bend, term for term as `--emit core` prints it. Laws about that module are about the compiler's own output."},
+    D.Anim{"artifact", 4n, 2n,
+      [D.Band{0n, 1n, "the program", D.ZDev{}}, D.Band{1n, 1n, "the compiler", D.ZStage{}}, D.Band{2n, 1n, "Bend", D.ZGate{}}, D.Band{3n, 1n, "kept honest", D.ZProd{}}],
+      [D.Stop{0n, 0n, "counter.surface", "step (_, (s, i)) = (s+i, s+i)", D.ZDev{}},
+       D.Stop{1n, 0n, "--emit bend", "Counter.bend, 15 defs", D.ZStage{}},
+       D.Stop{2n, 0n, "LAWS.bend", "5 laws about those terms", D.ZGate{}},
+       D.Stop{2n, 1n, "--verdict", "ALL PROOFS CHECK", D.ZGate{}},
+       D.Stop{3n, 0n, "cli-test", "the output still matches", D.ZProd{}},
+       D.Stop{3n, 1n, "6 changes", "all refused", D.ZProd{}}],
+      [D.Hop{0n, 1n, "compile", "`newlang compile examples/counter.surface --emit bend` writes add, its loop body t20 and the step, with Spec.bend's Id, Drop, Fst, Snd, Both, Then and Iter.", D.Lands{}},
+       D.Hop{1n, 2n, "laws", "add_trip, add_loop, add_trees, add_numerals, counter_step: what add does on any trees, that it adds on numerals, and that the step maps (u, (s, i)) to (s+i, s+i).", D.Lands{}},
+       D.Hop{2n, 3n, "proofs", "PROOF.bend proves them by induction on the fuel and on the numbers; Bend's checker runs the compiled terms itself.", D.Lands{}},
+       D.Hop{1n, 4n, "drift", "The cli test compiles counter again and fails if the output differs from the proved Counter.bend.", D.Lands{}},
+       D.Hop{3n, 5n, "mutants", "artifact/check.sh changes the compiled program four ways, a law once and a proof once, all at once: each is refused.", D.Lands{}}],
+      src.ouro("proofs/bend/artifact/README.md and check.sh; this diagram is written by hand from them")},
+    D.Pre{"# proofs/bend/artifact/Counter.bend: written by the compiler\ndef add() -> S.Term:\n  S.Then{S.Both{S.Snd{}, S.Fst{}}, t23()}\n\ndef t112() -> S.Term:\n  S.Then{t111(), add()}\n\ndef step() -> S.Term:\n  S.Both{t112(), t112()}\n\n# LAWS.bend\nlaw add_trees:\n  for +a: S.Tree\n  for +b: S.Tree\n  {S.eval(C.add(), S.Pair{a, b}) == N.shift(b, a) : S.Tree}\n\nlaw counter_step:\n  for +u: S.Tree\n  for +s: N.Nat\n  for +i: N.Nat\n  {S.eval(C.step(), S.Pair{u, S.Pair{N.nat(s), N.nat(i)}})\n    == S.Pair{N.nat(N.plus(s, i)), N.nat(N.plus(s, i))} : S.Tree}"},
+    D.Morph{"addloop", M.m.artifact(), src.ouro("proofs/bend/artifact/PROOF.bend, L.add_loop; each goal as `bend --check-only` prints it with `?name` in that line's place")},
+    D.Tbl{["change (artifact/check.sh)", "what", "refused at"], [
+      ["swapped", "add takes its arguments the other way round", "L.add_trees"],
+      ["payload", "the loop body drops its state", "L.add_trip"],
+      ["flag", "the loop's flag starts at zero, not one", "L.add_loop"],
+      ["output", "the step outputs (s, i), not s+i", "L.counter_step"],
+      ["law", "add_trees states shift(a, b)", "L.add_trees"],
+      ["induction", "add_loop recurses on the wrong state", "L.add_loop"]],
+      src.ouro("`bash proofs/bend/artifact/check.sh`, the six run at once, 0.5 s; proofs/bend/check.sh runs it after newlang's own ten")},
+    D.Facts{[
+      D.Fact{D.KProved{}, "For all trees a and b, the compiled add puts one zero on a for each node of b's spine; on numerals it is addition; the compiled step maps (u, (s, i)) to (s+i, s+i). About the terms the compiler wrote, under Spec.bend's semantics.", src.ouro("proofs/bend/artifact/PROOF.bend `--verdict`: ALL PROOFS CHECK, Bend 2.0.39 with BendTT")},
+      D.Fact{D.KTested{}, "Swapping add's arguments is refused though addition commutes: add_trees is stated on all trees, where the two orders differ.", src.ouro("artifact/check.sh, the change swapped")},
+      D.Fact{D.KOpen{}, "This is one program, and the proofs are written by hand. The compiler is not proved correct for other programs, the native code is not covered, and no bound is proved of the artifact.", src.ouro("proofs/bend/artifact/README.md, Scope")}]}]}
 
 def s.take() -> D.Slide:
   D.Slide{"what follows", "What newlang could take from this work", [
@@ -331,7 +484,7 @@ def s.take() -> D.Slide:
       "A second implementation, checked against the first: `nl`, newlang's core and cost machine in Bend, still agrees with 6f9d830 on all 40 runs, and 18 laws about it are proved. newlang's own Bend proofs are about a model, and its README says the link to the Haskell code is a finite test; `nl` is executable Bend that could be proved equal to that model.",
       "Physical constants: telomare-laws states them (100 ns a step, 32 bytes a cell), and newtel's judge held every run to them (M7). newlang's spec asks a backend that claims physical conformance to publish such constants (15.1); its notes say none does yet.",
       "The translations: in bend-squares, a newlang program with its fuel stated and telomare-laws' floor are an adjoint equivalence, proved (31 laws). That is a ready theorem for newlang's proofs/bend, which already uses telomare-laws' names `Drop`, `Both` and `Then` and its pinned Bend 2.0.39.",
-      "Proofs by hand when its prover gives up (slide 11): Bend's way, a law proved by a total function, fits newlang best.",
+      "Proofs by hand when its prover gives up: Bend's way, a law proved by a total function, is newlang's way too (slide 14). Bend proofs about what its compiler writes, as slide 15 does for counter, for more programs.",
       "A bench lesson: give each timed run its own input. Ours did not, and two of its columns were wrong for five days (slide 6)."]},
     D.Facts{[
       D.Fact{D.KProved{}, "The floor embeds in newlang exactly, and is newlang with its fuel said: an adjoint equivalence. newlang itself has no translation back that is G's adjoint on either side.", src.law("sq.G, adj.FG.l, adj.FG.r, adj.GF.l, adj.GF.r, unit.inv, counit.inv, no.unit, no.counit")},
@@ -339,10 +492,11 @@ def s.take() -> D.Slide:
     D.Links{[
       D.Link{"newlang", "https://github.com/sfultong/newlang"},
       D.Link{"this branch: deck/, bend/ (nl), compare/, dependent/", "https://github.com/hhefesto/newlang/tree/telomare-laws-deck"},
+      D.Link{"ouro: newlang 6f9d830 and one commit (slides 12 to 15)", "https://github.com/hhefesto/newlang/tree/ouro"},
       D.Link{"newtel, from its laws (the branch newtel-laws)", "https://github.com/hhefesto/newlang/tree/newtel-laws/newtel-laws"},
       D.Link{"bend-squares, with examples/newtel", "https://github.com/hhefesto/bend-squares"},
       D.Link{"Telomare from its laws", "https://telomare-laws.hhefesto.dev"},
       D.Link{"bend-deck", "https://github.com/hhefesto/bend-deck"}]}]}
 
 def deck() -> List<&2, D.Slide>:
-  [s.title(), s.cores(), s.turns(), s.ladder(), s.upstream(), s.run(), s.bound(), s.iter(), s.meta(), s.mast(), s.dep(), s.take()]
+  [s.title(), s.cores(), s.turns(), s.ladder(), s.upstream(), s.run(), s.bound(), s.iter(), s.meta(), s.mast(), s.dep(), s.ouro(), s.obound(), s.olemma(), s.oartifact(), s.take()]

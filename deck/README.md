@@ -1,6 +1,6 @@
 # newlang and telomare-laws, compared
 
-A bend-frp deck of 12 slides, on [bend-deck](https://github.com/hhefesto/bend-deck),
+A bend-frp deck of 16 slides, on [bend-deck](https://github.com/hhefesto/bend-deck),
 that sets [newlang](https://github.com/sfultong/newlang) beside
 telomare-laws: the two cores and the one real difference between them,
 the translations between them, what newlang changed from e676e31 to
@@ -8,8 +8,10 @@ the translations between them, what newlang changed from e676e31 to
 newlang's interpreter, arena and native code, `nl` and newtel) with their
 speed and their bounds, the bound across four iterations (where each is
 stronger and where it lacks), newtel (a language built from laws
-alone), dependent types in newlang beside Bend and Agda, and what
-newlang could take from this work. Every
+alone), dependent types in newlang beside Bend and Agda, what changed on
+the branch ouro (newlang 6f9d830 and one commit: certified bounds for
+gcd and sumlist, Bend proofs about the compiler's own output, the three
+list laws proved), and what newlang could take from this work. Every
 claim on a slide says what kind it is (proved, measured, tested, decided,
 open) and where it comes from. `nix build .#claims` lists them.
 
@@ -55,7 +57,11 @@ The commands below are run in `deck/`.
 | 9 | how newtel was made: a diagram | written by hand from the branch newtel-laws |
 | 10 | newtel's core beside the others | the four languages' sources |
 | 11 | dependent types in newlang, Bend and Agda: twelve capabilities, a proof line by line (`proof`), the three laws newlang refuses | `../dependent/` and its two checks; the proof's goals copied from the checker |
-| 12 | what newlang could take from this work | `../dependent/README.md`, the slides before |
+| 12 | ouro: the three changes, a diagram (`ouro`), certified per program and model before and after | the branch ouro of hhefesto/newlang (ebea286) |
+| 13 | Bounds 1: the numeric loop rules (`numeric`), certified against measured, how loose | `test/certified.zsh` on ouro, 50 records; 6f9d830 on the same records |
+| 14 | Proofs 2: the three list laws proved with cited lemmas (`lemma`), nine tests, and a correction to slide 11 | `examples/surface/ListLaws.surface`, `test/cli/Typed.hs`; `newlang check` with both compilers |
+| 15 | Proofs 1: Bend proofs about the compiled counter (`artifact`, `addloop`), six refused changes | `proofs/bend/artifact/` on ouro; the goals copied from the checker |
+| 16 | what newlang could take from this work | `../dependent/README.md`, the slides before |
 
 `LAWS.bend` has 19 laws, each proved by computing (`PROOF.bend`; `bend
 PROOF.bend --verdict` prints ALL PROOFS CHECK):
@@ -82,7 +88,8 @@ its checker prints for each, copied. The diagrams (`ladder`, `bounds`,
   bench ran on olimpo (8 cores, 16 threads) on 2026-12-22, best of 3,
   one run at a time. Load average was 2 to 5 from other one-thread jobs.
 - **Versions:** newlang 6f9d830, telomare-laws 76ecb5b, `nl` de75af2,
-  newtel e699ac5.
+  newtel e699ac5. Slides 12 to 15: the branch ouro at ebea286
+  (<https://github.com/hhefesto/newlang/tree/ouro>).
 - **Copied by hand:** the graphs' numbers are copied from the tables,
   not computed when the deck is built.
 - **A correction:** the tables of 2026-12-17 that the long deck drew on
@@ -94,6 +101,14 @@ its checker prints for each, copied. The diagrams (`ladder`, `bounds`,
   `../compare/bench.zsh` now gives every run its own input. `nl`'s and
   telomare-laws' columns were not affected: `nl` reads its input from a
   file argument, and telomare-laws read the whole input in every run.
+- **A second correction:** slide 11 said newlang 6f9d830 cannot prove
+  the three list laws and has no way past its prover. With a lemma
+  written as a total function and cited by the law, 6f9d830 proves all
+  three (checked with its own compiler on 2026-12-22). Slide 11 now
+  says so, and slide 14 shows it. `lemma` and `addloop` are written like
+  `proof`: the lines are the files', the steps copied from the checker
+  (Bend) or written from the spec's rules (newlang, which prints no
+  goals).
 
 ## Limits
 

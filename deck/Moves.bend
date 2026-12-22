@@ -1012,3 +1012,30 @@ def m.proof() -> List<&2, D.Turn>:
     Row{"    case h <> t:", "Goal: {1n+len(map(f, t)) == 1n+len(t) : Nat}. The head is gone; the tail is left."},
     Row{"      ih = Laws.map_length(~f, t)", "The call on the tail is the induction hypothesis, ih : {len(map(f, t)) == len(t) : Nat}. The checker allows it because t is smaller than xs: the recursion ends, so the induction is sound."},
     Row{"      Equal.cong(Nat, Nat, n => 1n+n, len(map(f, t)), len(t), ih)", "One more on both sides of ih is the goal. ALL PROOFS CHECK, and again with `--verdict`, BendTT's kernel, whose soundness is proved in Lean."}])
+
+# newlang's examples/surface/ListLaws.surface on the branch ouro, a line
+# at a time: the lemma mapLength and a law that cites it. newlang's
+# checker prints no goals; what each step says is the rule it applies
+# (its spec, 12.2, rules 4 and 6), written by hand. `newlang check`
+# answers ok for this file at 6f9d830 and at ouro alike.
+def m.lemma() -> List<&2, D.Turn>:
+  grown([
+    Row{"mapLength f xs ensures \\_ -> length (map f xs) == length xs", "A lemma is a function whose contract is the statement. The contract holds of the result `_`, which is not used: the lemma's value is True, and its code is never run."},
+    Row{"mapLength _ [] = True", "The empty case: length (map f []) and length [] both unfold to 0, so the contract holds."},
+    Row{"mapLength f (_:xs) = mapLength f xs", "The other case: length (map f (x:xs)) is 1 + length (map f xs). The recursive call is on the tail, which the termination check already accepts, so its contract may be assumed: length (map f xs) == length xs. Then both sides are 1 + length xs. This is the induction."},
+    Row{"law mapLen f xs = let _ = mapLength f xs in length (map f xs) == length xs", "The law as written alone, `length (map f xs) == length xs`, is refused: the checker does not find the induction by itself. Citing the lemma gives the law its contract as a fact, even with the result thrown away. The law's postcondition is then that fact: ok. Change == length xs to == length xs + 1 and it is refused again."}])
+
+# The proof of add_loop in proofs/bend/artifact/PROOF.bend on the branch
+# ouro, a line at a time. The goals are what `bend --check-only` prints
+# with `?name` put in the line's place (bend 2.0.39), with the compiler's
+# loop body written t20 and Pair{Zero{}, Zero{}} written one: copied, not
+# computed here.
+def m.artifact() -> List<&2, D.Turn>:
+  grown([
+    Row{"law add_loop: for n, p: {run(Iter{t20}, n, (n, (one, p))) == (one, shift(n, p))}", "The law, about t20, the loop body of `add` as the compiler wrote it in Counter.bend. shift(n, p) puts one zero on p for each node on n's right spine: n trips of the loop."},
+    Row{"def L.add_loop(n, p):", "A proof is a def of the law's name. The goal is the law, for any trees n and p."},
+    Row{"  match n:", "Split on the fuel n: a leaf, or a pair."},
+    Row{"    case S.Zero{}:", "Goal: {(one, p) == (one, p)}. With no fuel the loop returns its state."},
+    Row{"      {==}", "Both sides are the same term."},
+    Row{"    case S.Pair{a, b}:", "Goal: {run(Iter{t20}, b, (b, (one, (0, p)))) == (one, shift(b, (0, p)))}. The checker ran one trip of the compiled body itself: it put a zero on p."},
+    Row{"      L.add_loop(b, S.Pair{S.Zero{}, p})", "That goal is the law again, for the smaller fuel b and the state (0, p): the recursive call is the induction hypothesis. ALL PROOFS CHECK, and again with `--verdict`, BendTT's kernel."}])
