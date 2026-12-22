@@ -363,7 +363,7 @@ def s.ouro() -> D.Slide:
       ["certified bounds (Bounds 1)", "counter, reference model: all inputs and per record. Nothing else.", "also counter, digits (all inputs: time <= 30+13D+4L), and per record gcd under digits and sumlist under both"],
       ["proofs about the compiler's output (Proofs 1)", "none: proofs/bend is about Spec.bend, a model, tied to the Haskell code by a finite test", "`--emit bend`; five laws proved of the compiled counter; a test fails if the compiler's output stops matching the proved file"],
       ["map_length, sum_append, append_assoc (Proofs 2)", "already provable with a cited lemma, though no file did it and slide 11 said it could not", "examples/surface/ListLaws.surface and nine tests: three accepted, six wrong variants refused"],
-      ["tests", "", "13 of 16 suites pass in one run, among them newlang-test and cli-test with the changed and added cases; build-test, killed for memory when all 16 ran at once, passes alone (16 min); report-test and coregen-test were still running (over 50 min) when this was published"]],
+      ["tests", "", "15 of 16 suites pass in one run, among them newlang-test and cli-test with the changed and added cases, and report-test and coregen-test (over 50 min each); build-test failed when all 16 ran at once, with the machine out of memory, and passes alone (16 min)"]],
       src.ouro("`git diff 6f9d830` and `cabal test`")}]}
 
 def k.loose() -> List<&2, D.Mark>:
