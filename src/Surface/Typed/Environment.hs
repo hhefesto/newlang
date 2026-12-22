@@ -1,5 +1,8 @@
+{-# LANGUAGE DeriveAnyClass #-}
 module Surface.Typed.Environment where
 
+import Data.Binary (Binary)
+import GHC.Generics (Generic)
 import Control.Monad (forM, unless)
 import qualified Data.IntSet as IS
 import qualified Data.Map.Strict as M
@@ -11,12 +14,25 @@ import Surface.Typed.Types
 -- The checker sees only exported entries. The erased program uses unique
 -- symbols so a private binding in another import cannot shadow a public one.
 data Entry = Entry { symbol :: String, scheme :: Scheme, constructor :: Maybe Constructor }
+  deriving (Generic,Binary)
+
+-- Keep the representation explicit so a stored environment contains
+-- exactly the same pattern compiler inputs as a freshly checked one.
+data Encoding = Numeral | Fields | Variant deriving (Generic,Binary)
 
 data Constructor = Constructor
   { branch :: Int
   , arities :: [Int]
-  , unpack :: [Pat] -> Pat
-  }
+  , encoding :: Encoding
+  } deriving (Generic,Binary)
+
+unpack :: Constructor -> [Pat] -> Pat
+unpack c = case encoding c of
+  Numeral -> const (PNat (fromIntegral (branch c)))
+  Fields -> \ps -> case ps of
+    [x,y] -> PPair x y
+    _ -> PWild
+  Variant -> constructorPat (branch c) (length (arities c))
 
 data Env = Env
   { guarded :: Bool
@@ -24,7 +40,7 @@ data Env = Env
   , domains :: Domains
   , descriptions :: M.Map String Description
   , algebras :: M.Map String Algebra
-  }
+  } deriving (Generic,Binary)
 
 empty :: Env
 empty = Env False M.empty M.empty M.empty M.empty
@@ -54,67 +70,76 @@ declaration d = do
   let cs = alternatives d
       ns = map (length . snd) cs
       shape = ("structure " ++ short, binding (shapeName d) (T "@shape" [T (identity d) []]))
-      short = reverse (takeWhile (/='.') (reverse (identity d)))
+      short = domainName (identity d)
+      member n = if '.' `elem` short then short ++ "." ++ n else n
   cons <- forM (zip [0..] cs) $ \(i,(n,args)) -> do
     sig <- closed (foldr (~>) (nameOf d) args)
-    pure (n,Entry (constructorName d n) sig
-              (Just (Constructor i ns (constructorPat i (length cs)))))
+    pure (member n,Entry (constructorName d n) sig
+              (Just (Constructor i ns Variant)))
   pure (shape:cons)
 
--- The ordinary prelude implements these bindings. Raw is confined to
--- explicit boundary operations. There is no unconstrained observation
--- such as a : a -> Bool that tests the encoding of its argument.
+-- A tree is the list of left subtrees along its right spine.
+-- PackFix erases to identity and Cons already uses the host pair.
+hostTree :: Type
+hostTree = T "Fix" [index Unary (unary "List" [])]
+
 standard :: Infer Env
 standard = do
   let a = Slot 0
       b = Slot 1
+      fixed = T "Fix" [index Unary a]
       arithmetic = [(op,nat ~> nat ~> nat) | op <- ["+","-","*"]] ++
                    [(op,nat ~> positive ~> nat) | op <- ["/","%","mod","div"]]
       orders = [(op,nat ~> nat ~> bool) | op <- ["==","/=","<","<=",">",">="]]
       functions =
         [ ("fst",pair a b ~> a), ("snd",pair a b ~> b)
-        , ("Nat",raw ~> bool), ("readNat",nat ~> raw ~> nat)
-        , ("spine",raw ~> nat), ("same",raw ~> raw ~> bool), ("nonempty",list a ~> bool)
-        , ("rawNat",nat ~> raw), ("rawBool",bool ~> raw)
-        , ("rawList",raw ~> list raw), ("listRaw",list raw ~> raw)
-        , ("rawFst",raw ~> raw), ("rawSnd",raw ~> raw)
-        , ("rawLt",raw ~> raw ~> bool) ] ++
-        [(op,raw ~> raw ~> raw) | op <- ["rawAdd","rawSub","rawMul"]]
-      nullary v = const (PNat v)
-      binary ps = case ps of
-        [x,y] -> PPair x y
-        _ -> PWild
+        , ("withNat",a ~> (nat ~> a) ~> hostTree ~> a)
+        , ("spine",hostTree ~> nat), ("same",hostTree ~> hostTree ~> bool)
+        , ("natTree",nat ~> hostTree), ("nonempty",list a ~> bool)
+        , ("boolTree",bool ~> hostTree)
+        , ("shorter",list a ~> list b ~> bool)
+        , ("dropLength",list a ~> list b ~> list a)
+        , ("lengthProduct",list a ~> list b ~> nat)
+        , ("firstOrLeaf",list hostTree ~> hostTree)
+        , ("tailOrEmpty",list a ~> list a)
+        , ("prependLeaves",hostTree ~> list a ~> hostTree) ]
       ctors =
-        [ ("False",bool,0,[0,0],nullary 0)
-        , ("True",bool,1,[0,0],nullary 1)
-        , ("Unit",unit,0,[0],nullary 0)
-        , ("Nil",list a,0,[0,2],nullary 0)
-        , ("Cons",a ~> list a ~> list a,1,[0,2],binary)
-        , ("RawZero",raw,0,[0,2],nullary 0)
-        , ("RawPair",raw ~> raw ~> raw,1,[0,2],binary)
-        , ("L",a ~> plus a b,0,[1,1],constructorPat 0 2)
-        , ("R",b ~> plus a b,1,[1,1],constructorPat 1 2) ]
-      types = [(n,(n,0)) | n <- ["Nat","Positive","Bool","Raw","Unit","Text","Char"]] ++
-              [("List",("List",1)),("NonEmpty",("NonEmpty",1)),("Sum",("+",2))]
+        [ ("False",bool,0,[0,0],Numeral)
+        , ("True",bool,1,[0,0],Numeral)
+        , ("Unit",unit,0,[0],Numeral)
+        , ("Nil",list a,0,[0,2],Numeral)
+        , ("Cons",a ~> list a ~> list a,1,[0,2],Fields)
+        , ("L",a ~> plus a b,0,[1,1],Variant)
+        , ("R",b ~> plus a b,1,[1,1],Variant) ]
+      types = [(n,(n,[])) | n <- ["Nat","Positive","Bool","Unit","Text","Char"]] ++
+              [("Fix",("Fix",[Unary])),("List",("List",[Ordinary])),("NonEmpty",("NonEmpty",[Ordinary])),
+               ("Sum",("+",[Ordinary,Ordinary]))]
   fs <- forM (arithmetic ++ orders ++ functions) $ \(n,t) -> do
     s <- closed t
     let actual = case n of
           "mod" -> "%"
           "div" -> "/"
           "nonempty" -> "@nonempty"
-          "rawFst" -> "fst"
-          "rawSnd" -> "snd"
-          "rawAdd" -> "+"
-          "rawSub" -> "-"
-          "rawMul" -> "*"
-          "rawLt" -> "<"
-          _ | n `elem` ["rawNat","rawBool","rawList","listRaw"] -> "@identity"
-            | otherwise -> n
+          "shorter" -> "<"
+          "dropLength" -> "-"
+          "lengthProduct" -> "*"
+          -- Resolve the projections in the kernel's scope. A source
+          -- binding named fst or snd may be in scope at the call site.
+          "firstOrLeaf" -> "@firstOrLeaf"
+          "tailOrEmpty" -> "@tailOrEmpty"
+          "prependLeaves" -> "+"
+          "natTree" -> "@identity"
+          "boolTree" -> "@identity"
+          _ -> n
     pure (n,Entry actual s Nothing)
   cs <- forM ctors $ \(n,t,i,ns,pat) -> do
     s <- closed t
     pure (n,Entry n s (Just (Constructor i ns pat)))
-  pure (Env False (M.fromList (fs ++ cs)) (M.fromList types) M.empty M.empty)
+  -- A single field and a single alternative give the pattern exactly
+  -- the representation of its layer. Only the constructor can introduce Fix.
+  pack <- closed (application a fixed ~> fixed)
+  let intro = ("PackFix",Entry "@packFix" pack (Just (Constructor 0 [1] Variant)))
+  pure (Env False (M.fromList (intro : fs ++ cs)) (M.fromList types) M.empty M.empty)
 
 -- These small definitions are erased/specialized by the normal elaborator.
 -- Only type-checked source can refer to the internal descent and derive
@@ -122,10 +147,9 @@ standard = do
 extraPrelude :: String
 extraPrelude = unlines
   [ "", "Unit = 0", "Nil = 0", "Cons x xs = (x,xs)"
-  , "RawZero = 0", "RawPair x y = (x,y)"
   , "L x = (0,x)", "R x = (1,x)"
   , "spine x = 0 + x", "isPositive n = n > 0", "hasHead xs = if xs then True else False"
-  , "readNat fallback x = if Nat x then x else fallback"
+  , "withNat fallback accept x = if Nat x then accept x else fallback"
   , "interpretStructure u b c n shape = shape u b c n"
   , "descendLayer visit tree p = visit id (descendLayer visit) tree p"
   ]
@@ -165,7 +189,8 @@ patternEnv env ps = do
   where
     match (p@(PVar _ n),t) = pure ([(n,binding n t)],p)
     match (PWild,_) = pure ([],PWild)
-    match (p@(PNat _),t) = unify t nat >> pure ([],p)
+    match (PNat n,t) = unify t nat >> pure ([],PCheckedNat n)
+    match (PCheckedNat n,t) = match (PNat n,t)
     match (PPair a b,t) = do
       l <- fresh
       r <- fresh

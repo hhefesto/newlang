@@ -8,7 +8,6 @@ import Bindgen.Haskell (generateHaskell)
 import Bindgen.Schema
 import Control.Exception (bracket)
 import Control.Monad (unless)
-import Core.Library (compile)
 import Core.Value (Val(..), listV, pairV)
 import Data.Char (isSpace)
 import Data.List (isInfixOf, isPrefixOf)
@@ -59,6 +58,13 @@ parseLoaded name src = do
 
 schemaTests :: IO ()
 schemaTests = do
+  echo <- parseLoaded "Echo" $ unlines
+    [ "wire Input = Fix List", "wire Output = List (Fix List)"
+    , "step (_, (s,i)) = (s, [i])" ]
+  trees <- either fail pure (extractSchema echo)
+  unless (scInput trees == TAny && scOutput trees == TList TAny && null (scDefs trees)) $
+    fail ("unexpected tree schema: " ++ show trees)
+
   -- Tic-Tac-Toe schema excludes internal state types (Cell, Board, Game).
   loaded <- loadProgram "examples/tictactoe.surface" >>= either fail pure
   sc <- either fail pure (extractSchema loaded)
@@ -188,7 +194,7 @@ cRuntimeAndBindingsTests = withScratch $ \dir -> do
   loaded <- loadProgram "examples/tictactoe.surface" >>= either fail pure
   sc <- either fail pure (extractSchema loaded)
   comp <- either fail pure (compileLoaded loaded)
-  plan <- either (fail . show) pure (M.prepare (G.lower (compile True (cStep comp))))
+  plan <- either (fail . show) pure (M.prepare (G.lowerTerm (cStep comp)))
   let (wantH, wantC) = generateC (defaultPrefix "tictactoe") "tictactoe.h" sc (Just (M.flatten plan))
   gotH <- readFile "examples/tictactoe-c/tictactoe.h"
   gotC <- readFile "examples/tictactoe-c/tictactoe.c"
@@ -225,7 +231,7 @@ cRuntimeAndBindingsTests = withScratch $ \dir -> do
   richLoaded <- loadProgram "test/bindgen/Rich.surface" >>= either fail pure
   richSc <- either fail pure (extractSchema richLoaded)
   richComp <- either fail pure (compileLoaded richLoaded)
-  richPlan <- either (fail . show) pure (M.prepare (G.lower (compile True (cStep richComp))))
+  richPlan <- either (fail . show) pure (M.prepare (G.lowerTerm (cStep richComp)))
   let (richH, richC) = generateC "rich" "rich.h" richSc (Just (M.flatten richPlan))
   writeFile (dir </> "rich.h") richH
   writeFile (dir </> "rich.c") richC

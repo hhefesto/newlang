@@ -1,0 +1,164 @@
+-- A recursive component gets one loop. A tick executes a whole basic
+-- block, then jumps to another member, resumes a caller or finishes.
+export (machine)
+import Bundle
+import CallBound
+import IR
+import MachineCode
+import Ranks
+import RuntimeBlock
+
+data Parts = Value Code | Transfer Code
+data Labels = Labels Nat (List (Nat,Parts))
+data Member = Member Instance Body
+
+-- State at a label is (environment,stack), with the newest slot first.
+offset _ [] _ = Nothing
+offset v (x:xs) n = if v == x then Just n else offset v xs (n+1)
+get layout _ (Constant n) = regBounded layout (literal n) (literal n)
+get _ env (Register v) = case offset v env 0 of
+  Just i -> ReadSlot i
+  Nothing -> BadCode
+
+opcode Add = 0
+opcode Sub = 1
+opcode Mul = 2
+opcode LtNat = 3
+opcode EqNat = 4
+opcode DivMod = 5
+opcode _ = 0
+
+effect layout env op =
+  let arg = get layout env
+      apply j args = Seq (fields (map arg args)) (Use (entryKey j))
+  in case op of
+    Copy a -> arg a
+    Project side a -> regChild layout side (arg a)
+    PairOf a b -> regPair layout (arg a) (arg b)
+    Primitive Same a b -> apply 1 [a,b]
+    Primitive Numeral a _ -> regNumeral layout (arg a)
+    Primitive p a b -> Seq (Fan (arg a) (arg b)) (regPrimitive layout (opcode p))
+    Invoke _ j args -> apply j args
+    Abstract _ _ -> BadCode
+
+asValue (Value x) = x
+asValue _ = BadCode
+tick (Transfer x) = x
+tick (Value x) = Seq (Fan x Second) (Use 9)
+final i (Yield (Register j)) = i == j
+final _ _ = False
+
+-- A pure suffix stays in the same tick. A suspended suffix gets a
+-- label once, even when either arm can jump out of the current tick.
+bindCode True x _ = Value x
+bindCode False x (Value y) = Value (LetSlot x y)
+bindCode False x (Transfer y) = Transfer (LetSlot x y)
+save True _ labels = (Second,labels)
+save False suffix (Labels n entries) =
+  (Fan (Fan (literal n) First) Second,Labels (n+1) ((n,suffix):entries))
+
+branch tailCall test (Value a) (Value b) suffix labels =
+  (bindCode tailCall (Test test a b) suffix,labels)
+branch tailCall test a b suffix labels = case save tailCall suffix labels of
+  (stack,next) ->
+    let arms = Test test (tick a) (tick b)
+    in (Transfer (if tailCall then arms else Seq (Fan First stack) arms),next)
+
+jump group (Invoke _ j args) = fmapMaybe (\i -> (i,args)) (lookup j group)
+jump _ _ = Nothing
+
+translate layout _ env (Yield a) labels = (Value (get layout env a),labels)
+translate layout group env (Bind i op rest) labels =
+  let tailCall = final i rest
+  in case translate layout group (i:env) rest labels of
+    (suffix,more) -> case jump group op of
+      Nothing -> (bindCode tailCall (effect layout env op) suffix,more)
+      Just (label,args) -> case save tailCall suffix more of
+        (stack,next) ->
+          let argsEnv = fields (map (get layout env) args)
+          in (Transfer (go (Fan (literal label) (Fan argsEnv stack))),next)
+translate layout group env (Decide i test yes no rest) labels =
+  case translate layout group env yes labels of
+    (a,l) -> case translate layout group env no l of
+      (b,m) -> case translate layout group (i:env) rest m of
+        (suffix,n) -> branch (final i rest) (valueOf layout (get layout env test)) a b suffix n
+
+straight layout params body = asValue (fst (translate layout [] params body (Labels 0 [])))
+readBody fuel inst = mapRight (Member inst) (runtimeBlock fuel (bodyOf inst))
+
+pieces layout group (Labels n entries) (Member inst body) =
+  let i = instanceId inst
+  in case translate layout group (parameters inst) body (Labels n entries) of
+    (result,Labels m updated) ->
+      let label = fromMaybe 0 (lookup i group)
+      in Labels m ((label,result):updated)
+
+dispatch [] = BadCode
+dispatch [(_,body)] = Seq Second (tick body)
+dispatch ((i,body):rest) =
+  Test (Seq (Fan First (literal i)) (Use 4)) (Seq Second (tick body)) (dispatch rest)
+
+rankValue layout fuel inst rank =
+  let params = parameters inst
+      load i = get layout params (Register i)
+  in case rank of
+    Stated -> mapRight (straight layout params) (rankBlock fuel inst)
+    Split -> mapRight (straight layout params) (rankBlock fuel inst)
+    SpineOf i -> Right (load i)
+    ChildOf i -> Right (load i)
+    Nested i tree live parts loops ->
+      let outer = if tree then sizeOf layout (load i) else valueOf layout (load i)
+          longer x y = Seq (Fan x y) (Test (Use 3) Second First)
+          limit = foldl longer nil (map (compose (valueOf layout) load) live)
+      in Right (nestedDepth layout outer limit parts loops)
+
+-- Each direct call can visit each continuation site at most once.
+-- Including all labels is conservative for members of a mutual group.
+entry layout fuel orders run bounds factor (label,inst) =
+  let i = instanceId inst
+      key = entryKey i
+      begin n = Seq (Fan Pass nil) (Seq (Fan n (Fan (literal label) Pass)) run)
+  in case lookup i orders of
+    Nothing -> Right (key,begin (literal factor))
+    Just rank -> case rankValue layout fuel inst rank of
+      Left e -> Left e
+      Right x -> Right (key,begin (fuelFor layout bounds factor rank x))
+
+component _ _ _ [] = Left Limit
+component layout fuel orders (inst:more) =
+  let group = inst:more
+      n = length group
+      numbered = zip (indices n) group
+      labels = map (\(i,m) -> (instanceId m,i)) numbered
+      analyseOne b (Member d body) = mergeBounds b (analyse orders group d body)
+      key = loopKey (instanceId inst)
+  in case traverseEither (readBody fuel) group of
+    Left e -> Left e
+    Right members -> case foldl (pieces layout labels) (Labels n []) members of
+      Labels count blocks ->
+        let bounds = foldl analyseOne emptyBounds members
+            loop = Repeat (dispatch blocks)
+            make run = entry layout fuel orders run bounds (1+count-n)
+        -- A single returning block needs no dispatch or resume stack.
+        -- A single entry owns its loop. Multiple entries share one copy.
+        in case (layout,blocks,more) of
+          (Plain,[(_,Value x)],[]) -> Right [(entryKey (instanceId inst),Seq (Fan Pass nil) x)]
+          (Plain,_,[]) -> traverseEither (make loop) numbered
+          _ -> mapRight (Cons (key,loop)) (traverseEither (make (Use key)) numbered)
+
+-- Kernel instances implement the two tree tests named by primitive
+-- instructions. Their definitions precede every ordinary component.
+machine layout fuel (Program instances main) orders =
+  let builtin d = instanceId d < 2
+      kernels = filter builtin instances
+      others = filter (compose not builtin) instances
+      build groups = traverseEither (component layout fuel orders) groups
+  in case proofGroups fuel others of
+    Left e -> Left e
+    Right groups -> case build (append (map singleton kernels) groups) of
+      Left e -> Left e
+      Right defs -> case runtimeBlock fuel main of
+        Left e -> Left e
+        Right body ->
+          let root = Seq (initial layout) (valueOf layout (straight layout [0,1,2,3] body))
+          in Right (Object (append (library layout) (concat defs)) root)

@@ -1,0 +1,122 @@
+-- Each row states that its affine form is nonnegative. Signed integers
+-- are normalized differences of naturals. Projection only reports a
+-- contradiction when a consequence has a strictly negative constant.
+export (Linear, constant, variable, plus, minus, times, atLeast, strictly,
+        equalLinear, valueOf, refuted, refutedByCases, impliesRow, equivalent)
+import Map
+
+data Signed = Diff Nat Nat
+data Linear = Linear Signed (Map Nat Signed)
+
+normalize a b = Diff (a-b) (b-a)
+neg (Diff a b) = Diff b a
+add (Diff a b) (Diff c d) = normalize (a+c) (b+d)
+scale n (Diff a b) = Diff (n*a) (n*b)
+magnitude (Diff a b) = a+b
+negative (Diff _ b) = b > 0
+positive (Diff a _) = a > 0
+emptyCoeff x = magnitude x == 0
+nil = Diff 0 0
+unit = Diff 1 0
+
+constant n = Linear (Diff n 0) emptyMap
+variable i = Linear nil (singletonMap i unit)
+
+plus (Linear c xs) (Linear d ys) =
+  let merge k v m =
+        let sum = add v (fromMaybe nil (lookupMap compare k m))
+        in if emptyCoeff sum then deleteMap compare k m else insertMap compare k sum m
+  in Linear (add c d) (foldMapEntries merge ys xs)
+minus x (Linear c xs) = plus x (Linear (neg c) (mapWithKey (\_ -> neg) xs))
+times n (Linear c xs) =
+  if n == 0 then constant 0 else Linear (scale n c) (mapWithKey (\_ -> scale n) xs)
+
+atLeast a b = minus a b
+strictly a b = minus (minus a b) (constant 1)
+equalLinear (Linear c xs) (Linear d ys) =
+  let matching (i,a) (j,b) = i == j && emptyCoeff (add a (neg b))
+  in emptyCoeff (add c (neg d)) && equalBy matching (mapEntries xs) (mapEntries ys)
+
+valueOf (Linear (Diff a b) xs) = if mapSize xs == 0 && b == 0 then Just a else Nothing
+
+-- Divide every coefficient by the gcd, rounding the constant toward
+-- minus infinity. The negative side therefore uses ceiling division.
+divide n (Diff a b) = if n <= 1 then Diff a b else Diff (a / n) ((b + n - 1) / n)
+tighten (Linear c xs) =
+  let n = foldMapEntries (\_ v d -> gcd d (magnitude v)) 0 xs
+  in if n <= 1 then Linear c xs else Linear (divide n c) (mapWithKey (\_ -> divide n) xs)
+
+bad (Linear c xs) = negative c && all (compose not positive) (mapValues xs)
+trivial (Linear c xs) = not (negative c) && all (compose not negative) (mapValues xs)
+
+-- Include x >= 0 on elimination. Keep only rows with a negative
+-- coefficient in the lower-bound set's cross product with upper bounds.
+partitionRows i (Linear c xs) (lo,hi,rest) = case lookupMap compare i xs of
+  Nothing -> (lo,hi,Linear c xs:rest)
+  Just v ->
+    let row = (magnitude v,Linear c (deleteMap compare i xs))
+    in if positive v then (row:lo,hi,rest) else (lo,row:hi,rest)
+project i rows = projectRows (foldr (partitionRows i) ([(1,constant 0)],[],[]) rows)
+projectRows (positiveRows,negativeRows,others) =
+  let combine (a,p) (b,n) = tighten (plus (times b p) (times a n))
+      expand x = map (combine x) negativeRows
+  in if length positiveRows * length negativeRows > 512 then Nothing
+     else Just (append others (concatMap expand positiveRows))
+
+variables (Linear _ xs) = mapKeys xs
+
+-- Each stored coefficient contributes to exactly one side of a
+-- projection. Count the sparse columns once, including the implicit
+-- lower bound x >= 0 when scoring. Keep the first minimum in row
+-- order because the projection limit makes tie breaking observable.
+chooseVariable rows =
+  let combine (a,b) (c,d) = (a+c,b+d)
+      count i v = insertMapWith compare combine i (if positive v then (1,0) else (0,1))
+      tally (Linear _ xs) totals = foldMapEntries count totals xs
+      counts = foldr tally emptyMap rows
+      score i = case lookupMap compare i counts of
+        Just (lo,hi) -> (i,(lo+1)*hi)
+        Nothing -> (i,0)
+      cheaper a b = if snd a <= snd b then a else b
+  in fmapMaybe fst (foldlMaybe cheaper (map score (concatMap variables rows)))
+
+-- Elimination can be incomplete. Pruning a tautology or abandoning a
+-- costly projection cannot turn a feasible system into a proof.
+eliminate _ [] = False
+eliminate [] rows = any bad rows
+eliminate (_:fuel) rows =
+  if any bad rows then True
+  else if length rows > 512 then False
+  else case chooseVariable rows of
+    Nothing -> False
+    Just i -> case project i rows of
+      Nothing -> False
+      Just next -> eliminate fuel (filter (compose not trivial) next)
+
+refuted rows =
+  let live = filter (compose not trivial) (map tighten rows)
+  in eliminate (concatMap variables live) live
+impliesRow rows row = trivial row || any (equalLinear row) rows ||
+  (not (bad row) && refuted (strictly (constant 0) row:rows))
+equivalent rows a b = equalLinear a b || (impliesRow rows (minus a b) && impliesRow rows (minus b a))
+
+-- Integer projection can leave holes between successive multiples.
+-- A row c - sum(k_i x_i) >= 0 bounds every x_i by floor(c/k_i)
+-- because the variables are naturals. Split just one small interval
+-- and require ordinary projection to refute every substitution.
+intervals (Linear (Diff c 0) xs) =
+  let bound (i,Diff 0 k) = if k == 0 then Nothing else Just (i,c / k)
+      bound _ = Nothing
+  in if mapSize xs > 1 && all negative (mapValues xs)
+     then mapMaybe bound (mapEntries xs) else []
+intervals _ = []
+
+substitute i n (Linear c xs) =
+  let a = fromMaybe nil (lookupMap compare i xs)
+  in Linear (add c (scale n a)) (deleteMap compare i xs)
+
+refutedByCases rows =
+  let smaller a b = if snd a <= snd b then a else b
+  in case foldlMaybe smaller (concatMap intervals rows) of
+    Just (i,limit) -> limit < 32 && all (\n -> refuted (map (substitute i n) rows)) (indices (limit+1))
+    Nothing -> False

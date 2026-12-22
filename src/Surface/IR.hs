@@ -1,16 +1,22 @@
+{-# LANGUAGE DeriveAnyClass #-}
 -- | First-order intermediate form: what is left of a surface program after
 -- specialization (item 10) and match compilation. Function values are gone;
 -- recursive functions survive as instances that call each other.
 module Surface.IR
-  ( Name, Path, Origin, Atom (..), Rhs (..), Stmt (..), Block (..), Oblig (..)
+  ( Name, Path, Origin, CallOrigin (..), callOrigin
+  , Atom (..), Rhs (..), Stmt (..), Block (..), Oblig (..)
   , Inst (..), Program (..)
   , erase, eraseProgram, dce
   , blockCalls, rhsCalls, freeVarsBlock, freeVarsStmts
   , ppProgram, ppBlock
   ) where
 
+import Data.Binary (Binary)
+import GHC.Generics (Generic)
 import qualified Data.IntMap as IM
 import qualified Data.IntSet as IS
+import Data.List.NonEmpty (NonEmpty)
+import qualified Data.List.NonEmpty as NE
 import qualified Data.Set as S
 import Numeric.Natural (Natural)
 
@@ -22,12 +28,31 @@ type Name = String
 -- | A projection path: False is fst, True is snd.
 type Path = [Bool]
 
--- | Where an argument came from: a parameter of the enclosing instance and
--- the path to a part bound strictly inside its pattern (11.2).
+-- | One exact projection, including the parameter itself at the empty path.
 type Origin = (Int, Path)
 
+type ChildPath = NonEmpty Bool
+
+-- | Structural descent evidence for one argument (11.2). Every alternative
+-- is a strict child path under the same parameter of the caller. The
+-- argument lies there or further down its right spine. Never substitute
+-- a call origin for an exact projection.
+data CallOrigin = CallOrigin Int (NonEmpty ChildPath)
+  deriving (Eq, Ord, Show, Generic, Binary)
+
+-- | The caller must justify every edge before combining the alternatives.
+-- Keep a canonical ordering so equivalent choices give identical evidence.
+callOrigin :: [Origin] -> Maybe CallOrigin
+callOrigin [] = Nothing
+callOrigin os@((i,_):_) = do
+  paths <- traverse child os
+  CallOrigin i <$> NE.nonEmpty (S.toAscList (S.fromList paths))
+  where
+    child (j,p) | i == j = NE.nonEmpty p
+                | otherwise = Nothing
+
 data Atom = AVar Name | ANat Natural
-  deriving (Eq, Ord, Show)
+  deriving (Eq, Ord, Show, Generic, Binary)
 
 data Rhs
   = RAtom Atom
@@ -36,13 +61,13 @@ data Rhs
   | RSnd Atom
   | RPrim Prim Atom Atom
   | RIf Atom Block Block                    -- ^ nonzero: first block
-  | RCall Int [Atom] [Maybe Origin] (Maybe Atom)
+  | RCall Int [Atom] [Maybe CallOrigin] (Maybe Atom)
     -- ^ instance, arguments, their origins, and (after the size pass) a
     -- node-count bound for the argument that fuels the callee
-  deriving (Eq, Ord, Show)
+  deriving (Eq, Ord, Show, Generic, Binary)
 
 data Oblig = Oblig { obPos :: Pos, obWhat :: String }
-  deriving (Eq, Ord, Show)
+  deriving (Eq, Ord, Show, Generic, Binary)
 
 data Stmt
   = SLet Name Rhs
@@ -53,10 +78,10 @@ data Stmt
   | SDecr Pos Int Int Atom Atom
     -- ^ caller, callee, callee's measure at the call, caller's measure:
     -- must strictly decrease when both are in one recursive group (11.3)
-  deriving (Eq, Ord, Show)
+  deriving (Eq, Ord, Show, Generic, Binary)
 
 data Block = Block [Stmt] Atom
-  deriving (Eq, Ord, Show)
+  deriving (Eq, Ord, Show, Generic, Binary)
 
 data Inst = Inst
   { instId :: Int
@@ -68,7 +93,7 @@ data Inst = Inst
   , instIsNat :: Bool                       -- ^ the prelude's Nat predicate
   , instIsSame :: Bool                      -- ^ the prelude's structural equality
   , instContract :: Bool                    -- ^ the definition states a contract
-  } deriving Show
+  } deriving (Show,Generic,Binary)
 
 data Program = Program
   { progInsts :: IM.IntMap Inst
@@ -76,7 +101,7 @@ data Program = Program
     -- ^ free variables: the four parts of the boundary value (8.2)
   , progInputs :: (Name, Name, Name, Name)  -- ^ |s|, |i|, s, i
   , progStepPos :: Pos
-  }
+  } deriving (Generic,Binary)
 
 -- | Remove everything that exists only for proofs (5.2: no trace is left).
 erase :: Block -> Block

@@ -1,0 +1,34 @@
+-- Version two accepts (2,entry,[(origin,name,source)]). A character
+-- must be an actual numeral, including inside unused source files.
+export (requestBundle, requestBuild, reportIssue)
+import Bundle
+import Parse
+import Tokens
+
+scalar x = withNat Nothing (\n -> if isChar n then Just n else Nothing) x
+text (PackFix xs) = traverseMaybe scalar xs
+
+file (PackFix (version:name:src)) = withNat Nothing (\k ->
+  if k > 1 then Nothing else bindMaybe (text name)
+    (\n -> fmapMaybe (FileText (k == 1) n) (traverseMaybe scalar src))) version
+file _ = Nothing
+
+-- BuildMain also accepts check-only (3) and native (4) requests.
+-- The other front ends retain their version 2 protocol.
+requestBundle accept = request False (\_ _ -> accept)
+requestBuild accept = request True accept
+
+request build accept (PackFix (version:entry:files)) =
+  withNat (1,[]) (\n -> if n == 2 || (build && (n == 3 || n == 4)) then case (text entry,traverseMaybe file files) of
+    (Just name,Just sources) -> if nonempty name then accept (n == 4) (n == 3) name sources else (1,[])
+    _ -> (1,[])
+   else (1,[])) version
+request _ _ _ = (1,[])
+
+issue (Lexical (Diagnostic (Pos l c) e)) = lexicalFailure l c e
+issue (Syntactic e) = diagnose e
+issue (Invalid (Pos l c) k name) = (2,[(l,c,k,name)])
+issue Limit = (4,[])
+
+reportIssue (name,e) = case issue e of
+  (status,records) -> (status,(0,0,80,name):records)

@@ -1,51 +1,103 @@
+{-# LANGUAGE PatternSynonyms #-}
 module Core.Demand
-  ( Mask(..), codeMask
+  ( Mask(Leaf,Fork), codeMask, planMask
   , Plan(..), inferGroup
   ) where
 
+import Control.Monad (foldM)
+import Control.Monad.Trans.Maybe (MaybeT(..))
+import Data.Functor.Identity (runIdentity)
 import Data.Maybe (listToMaybe)
 import qualified Data.Set as Set
-import Core.Library (Code(..), Prim(..), compile, primTerm)
+import Core.Library (Code(..), CodeF(..), CodePlan, Prim(..), allPrims,
+                     compilePlan, indexCode, memoPlan, primTerm)
 
 -- A leaf retains a single cap. A fork additionally describes both fields.
-data Mask = Leaf | Fork Mask Mask deriving (Eq, Show)
+-- Cache the number of field splits so even an intermediate demand can
+-- be checked in constant time, before passing it further backwards.
+data Mask = Leaf | Branch !Int !Mask !Mask deriving (Eq, Ord, Show)
 
-slots :: Mask -> Int
-slots Leaf = 1
-slots (Fork l r) = 1 + slots l + slots r
+pattern Fork :: Mask -> Mask -> Mask
+pattern Fork a b <- Branch _ a b where
+  Fork a b = Branch (1 + splits a + splits b) a b
+{-# COMPLETE Leaf, Fork #-}
 
-merge :: Mask -> Mask -> Mask
-merge Leaf b = b
-merge a Leaf = a
-merge (Fork a b) (Fork c d) = Fork (merge a c) (merge b d)
+splits :: Mask -> Int
+splits Leaf = 0
+splits (Branch n _ _) = n
 
-pullCode :: Code -> Mask -> Mask
-pullCode KZero _ = Leaf
-pullCode KFst out = Fork out Leaf
-pullCode KSnd out = Fork Leaf out
-pullCode (KSeq cs) out = foldr pullCode out cs
-pullCode (KPrim p) out = pullCode (compile False (primTerm p)) out
-pullCode (KPair f g) out = merge (pullCode f l) (pullCode g r)
-  where (l,r) = case out of
-          Leaf -> (Leaf, Leaf)
+-- B.6 permits a finite cutoff. A small input mask can grow exponentially
+-- inside a sequence even if its final demand would be small.
+fork :: Mask -> Mask -> Maybe Mask
+fork a b
+  | splits a + splits b >= 4096 = Nothing
+  | otherwise = Just (Fork a b)
+
+merge :: Mask -> Mask -> Maybe Mask
+merge Leaf b = Just b
+merge a Leaf = Just a
+merge (Fork a b) (Fork c d) = do
+  l <- merge a c
+  r <- merge b d
+  fork l r
+
+-- Each defining term has its own ID space. Cache the primitive's answer
+-- in the caller, but traverse its definition with a separate table.
+library :: [CodePlan]
+library = map (compilePlan False . primTerm) allPrims
+
+-- Both the instruction and the complete output shape determine demand.
+-- Cache failed pulls too, keeping the original short circuit on overflow.
+pull :: Monad m => (CodePlan -> Mask -> m (Maybe Mask))
+     -> CodeF CodePlan -> Mask -> m (Maybe Mask)
+pull query op out = runMaybeT $ case op of
+  Constant -> pure Leaf
+  First -> bounded (fork out Leaf)
+  Second -> bounded (fork Leaf out)
+  Sequence cs -> foldM (flip go) out (reverse cs)
+  Primitive p -> bounded $ runIdentity $
+    memoPlan pull (\visit -> visit (library !! fromEnum p) out)
+  Both f g -> do
+    let (l,r) = case out of
+          Leaf -> (Leaf,Leaf)
           Fork a b -> (a,b)
--- Include zero and one trip for nested loops. This covers derived conditionals
--- exactly for control flow. Longer loops use their own back-edge masks.
-pullCode (KRepeat h) out = Fork Leaf (merge out (pullCode h (Fork Leaf out)))
+    a <- go f l
+    b <- go g r
+    bounded (merge a b)
+  -- Include zero and one trip for nested loops. This covers derived
+  -- conditionals exactly. Longer loops use their own back-edge masks.
+  Trip h -> do
+    more <- bounded (fork Leaf out) >>= go h
+    bounded (merge out more >>= fork Leaf)
+  where
+    bounded = MaybeT . pure
+    go i m = MaybeT (query i m)
 
 codeMask :: Code -> Mask
-codeMask h = Fork Leaf (grow direct)
+codeMask = planMask . indexCode
+
+-- | Reuse the instruction IDs allocated during predictor translation.
+-- All refinements of this loop share one table.
+planMask :: CodePlan -> Mask
+planMask h = Fork Leaf (runIdentity (memoPlan pull stateMask))
   where
     -- The body returns (flag, next state). The loop input is (fuel, state).
-    pull m = pullCode h (Fork Leaf m)
-    direct = pull Leaf
-    -- Precision budget: allow twice the direct number of field splits.
-    -- Each accepted change adds a split. Pure traversal cannot diverge here.
-    budget = 2 * slots direct - 1
-    grow m
-      | next == m || slots next > budget = m
-      | otherwise = grow next
-      where next = merge m (pull m)
+    step query m = case fork Leaf m of
+      Nothing -> pure Nothing
+      Just out -> query h out
+    -- Retain the last complete refinement, or aggregate caps if even
+    -- direct demand is too large. Merge only adds splits, so an unchanged
+    -- count is a fixed point. Allow twice the direct number of splits.
+    stateMask query = do
+      initial <- step query Leaf
+      case initial of
+        Nothing -> pure Leaf
+        Just direct -> grow query (2 * splits direct) direct
+    grow query budget m = do
+      result <- step query m
+      case result >>= merge m of
+        Just next | splits next > splits m && splits next <= budget -> grow query budget next
+        _ -> pure m
 
 -- One loop-invariant element budget shared between source and destination.
 -- Finite may-origins. New means "possibly outside the initial group".
@@ -162,9 +214,23 @@ proveGroup body arity = close Set.empty
       in if Set.member New used then Nothing
          else if next == pinned then Just (Plan arity pinned) else close next
 
--- Restrict group construction at the entry point only when skipping
--- one-shot repeats (Digits). Use the full body when closing enclosing loops.
+-- A one-shot repeat can benefit from a tighter peak but has no recurring
+-- savings. Avoid reanalyzing entire nested conditionals for each arm.
+-- Only skip the candidate at its entry point. An enclosing proof must
+-- still account for every instruction on both paths.
 inferGroup :: Bool -> Code -> Maybe Plan
-inferGroup True (KPair KZero _) = Nothing
+inferGroup digits h@(KPair KZero _)
+  | digits || remaining 4096 h == 0 = Nothing
 inferGroup _ h = listToMaybe [p | n <- [2..4], Just p <- [proveGroup body n]]
   where body = origins h
+
+remaining :: Int -> Code -> Int
+remaining 0 _ = 0
+remaining n (KPair a b) = remaining (remaining (n-1) a) b
+remaining n (KSeq cs) = walk (n-1) cs
+  where
+    walk 0 _ = 0
+    walk k [] = k
+    walk k (c:rest) = walk (remaining k c) rest
+remaining n (KRepeat h) = remaining (n-1) h
+remaining n _ = n-1

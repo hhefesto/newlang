@@ -1,0 +1,125 @@
+-- Only compile-time values may contain closures. Flattening an instance
+-- removes its runtime leaves, returning the call arguments and a closed
+-- template for compiling the body once.
+import Arguments
+import Bindings
+import Bundle
+import Environment
+import InferTypes
+import IR
+import Map
+import Recursion
+import Syntax
+import Tokens
+import TreeFold
+
+-- Methods available to equation proofs. Only the last two kinds of
+-- field carry a functor's identity and composition laws.
+data Evidence = Conversion Nat (List Nat) | LayerMap | Lift
+
+-- Static code shares its defining scope and the checks on each expression.
+-- The current proof still chooses which model to use for each global.
+data ModuleInfo = ModuleInfo (List Nat) Scope (Map Nat (List Requirement))
+ownerName (ModuleInfo name _ _) = name
+scope (ModuleInfo _ env _) = env
+requirements (ModuleInfo _ _ goals) i = fromMaybe [] (lookupMap compare i goals)
+
+data DefinitionRef = Defined (List Nat) Bool Ty (Binding (Fix Indexed))
+data FunctionRef = Named DefinitionRef
+                | Deferred (List Nat)
+                | Local Pos (List Nat) (List (Binding (Fix Indexed)))
+                | Lambda Pos Nat (Fix Pattern) (Fix Indexed)
+                | Builtin (List Nat)
+                | Construct Nat (List Nat)
+                | Select (List Nat)
+                | MakeBundle (List Nat) (List (List Nat))
+                | Operations (List (List Nat))
+                | Witness (List (List Nat,Evidence))
+                | StructuralMap
+                | Universal (List Nat) Nat
+
+data Code = Code ModuleInfo FunctionRef Nat
+-- Known fields describe an already emitted pair. They belong to this
+-- binding only. Flattening passes the shared atom as one runtime leaf.
+data Value r = Runtime Atom (Maybe (r,r))
+             | Closure Code (List (List Nat,r)) (List r)
+             | Choice Atom r r | Unreachable
+
+dynamic a = embed (Runtime a Nothing)
+knownPair x a b = embed (Runtime x (Just (a,b)))
+spineLimit = 8
+-- Generated code has a stable identity and no source obligations.
+closure name = sourceClosure (ModuleInfo name noScope emptyMap)
+sourceClosure owner ref ar env = embed (Closure (Code owner ref ar) env [])
+literal n = dynamic (Constant n)
+
+-- A layer reader includes the Functor for its projected layer.
+mappingFunction key = closure [] (Universal (0:2:key) 2) 2 []
+layerFunctor key = closure [] (Operations ["fmap"]) 1 [("fmap",mappingFunction key)]
+runtime p (PackFix (Runtime a _)) = Right a
+runtime _ (PackFix Unreachable) = Right zero
+runtime p _ = Left (Invalid p 19 [])
+
+-- Use the lexical site and module as a code identity, never the tree
+-- representation or the line number alone. Length-prefix all names.
+spelling n = length n:n
+site (Pos l c) = [l,c]
+refKey (Named (Defined n _ _ _)) = 0:spelling n
+refKey (Deferred n) = 0:spelling n
+refKey (Local p n _) = 1:append (site p) (spelling n)
+refKey (Lambda p _ _ _) = 2:site p
+refKey (Builtin n) = 3:spelling n
+refKey (Construct i counts) = 4:i:length counts:counts
+refKey (Select n) = 5:spelling n
+refKey (MakeBundle n _) = 6:spelling n
+refKey (Operations ns) = 7:length ns:concatMap spelling ns
+refKey (Universal n ar) = 8:ar:spelling n
+refKey (Witness _) = [9]
+refKey StructuralMap = [10]
+codeKey (Code owner ref ar) names count =
+  concat [spelling (ownerName owner),refKey ref,[ar,count,length names],concatMap spelling names]
+
+data Shape = ApplyClosure Code (List (List Nat)) | Alternatives Atom
+data Layout = Layout Nat (List Atom) (List Nat)
+push xs rev = foldl (flip Cons) rev xs
+
+-- Give every occurrence a separate register. The correspondence with
+-- caller atoms is recorded by the order of the leaves, never their IDs.
+leaf a (Layout next args shape) =
+  ((dynamic (Register next),0),Layout (next+1) (a:args) (0:shape))
+
+view (PackFix (Runtime a _)) layout = Right (Leaf (leaf a layout))
+view (PackFix Unreachable) (Layout next args shape) =
+  Right (Leaf ((embed Unreachable,0),Layout next args (1:shape)))
+view (PackFix (Choice test yes no)) _ = Right (Children (Alternatives test) yes [no])
+view (PackFix (Closure code env xs)) (Layout next args shape) =
+  let names = map fst env
+      slots = append (map snd env) xs
+  in case slots of
+    [] ->
+      let key = push (2:codeKey code [] 0) shape
+      in Right (Leaf ((embed (Closure code [] []),1),Layout next args key))
+    a:rest -> Right (Children (ApplyClosure code names) a rest)
+
+-- Only nesting a closure increases callback depth. A choice can
+-- select either arm and runtime leaves do not contribute.
+join (Alternatives test) [(a,x),(b,y)] (Layout next args shape) =
+  Right ((embed (Choice (Register next) a b),max x y),Layout (next+1) (test:args) (3:shape))
+join (ApplyClosure code names) children (Layout next args shape) =
+  let values = map fst children
+      depth = 1 + foldl max 0 (map snd children)
+      env = zip names values
+      xs = drop (length names) values
+      key = push (2:codeKey code names (length xs)) shape
+  in Right ((embed (Closure code env xs),depth),Layout next args key)
+join _ _ _ = Left Limit
+
+-- Specialization key, depth, caller arguments, formal registers,
+-- body template and next unused register.
+data Flat = Flat (List Nat) Nat (List Atom) (List Nat) (Fix Value) Nat
+
+flatten fuel start value =
+  case foldTreeWith view join Limit fuel value (Layout start [] []) of
+    Left e -> Left e
+    Right ((template,depth),Layout next args shape) ->
+      Right (Flat (reverse shape) depth (reverse args) (range start next) template next)

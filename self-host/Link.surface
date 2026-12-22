@@ -1,0 +1,147 @@
+-- Link by resolved identity. A use of an imported method or constructor
+-- always refers to the defining module, even after a re-export.
+import Arguments
+import Bindings
+import Bundle
+import CheckModules
+import Closures
+import Environment
+import Equations
+import Graph
+import Generated
+import InferTypes
+import Map
+import Mapping
+import Providers
+import Structures
+import Syntax
+import Theories
+import Tokens
+
+data Target = Target ModuleInfo DefinitionRef
+data World = World (Map (List Nat) Target)
+                   (Map (List Nat) (Fix Value)) (List (Fix List))
+
+target (World globals _ _) key = lookupMap nameOrder key globals
+work (World _ _ fuel) = fuel
+
+targetRows owner component =
+  let rec = case component of
+        Cyclic _ -> True
+        Acyclic _ -> False
+      row d = case entry (scope owner) (bindingName d) of
+        Nothing -> Left Limit
+        Just (Entry key _ (Scheme _ ty)) -> Right (key,Target owner (Defined key rec ty d))
+  in traverseEither row (flattenComponent component)
+
+goal (Obligation _ requirement (PackFix (Indexed i _))) = (i,[requirement])
+
+providerValue owner theories (ProviderInfo _ name theory _ params _) =
+  let fields = map (\(_,m,_) -> m) (members theories theory)
+  in (localSymbol owner name,closure owner (MakeBundle name fields) (length params) [])
+
+linkModule theories (World globals values fuel) (Inferred owner _ env shapes _ providers (Definitions _ groups _) _ goals) =
+  let info = ModuleInfo owner env (mapFromListWith compare append (map goal goals))
+      insert m (k,v) = insertMap nameOrder k v m
+      updated = foldl insert values (append (concatMap generated shapes) (map (providerValue owner theories) providers))
+  in case traverseEither (targetRows info) groups of
+    Left e -> Left e
+    Right defs -> Right (World (foldl insert globals (concat defs)) updated fuel)
+
+link fuel checked =
+  let theories = concatMap declared checked
+      add acc m = bindRight acc (\world -> linkModule theories world m)
+  in foldl add (Right (World emptyMap emptyMap fuel)) checked
+
+arity (Applied (Applied (Known op) _) t) = if sameText op "->" then 1 + arity t else 0
+arity _ = 0
+
+kernelPrimitive name (Scheme _ ty) = closure [] (Builtin name) (arity ty) []
+
+named (Target owner def) = case def of
+  Defined _ _ _ (Binding _ _ n _ _ _) -> sourceClosure owner (Named def) n []
+
+global world p key = case target world key of
+  Nothing -> Left (Invalid p 14 key)
+  Just t -> Right (named t)
+
+constructor key i counts =
+  if elemBy sameText key ["False","True","Unit","Nil"] then literal i
+  else if sameText key "Cons" then closure [] (Builtin "Cons") 2 []
+  else if sameText key "@packFix" || sameText key "PackFix" then closure [] (Builtin "PackFix") 1 []
+  else closure [] (Construct i counts) (fromMaybe 0 (headMaybe (drop i counts))) []
+
+-- Imported helpers over an opaque domain cannot expose its representation
+-- to the client's proof. Preserve their identities as abstract functions.
+visibleModels shapes owner env (World globals values fuel) =
+  let hidden (Description _ n k _ _) =
+        if maybe False (compose (sameText k) domainKey) (domain env n) &&
+           isNothing (entry env (shapeName n)) then [k] else []
+      private = concatMap hidden shapes
+      mask _ (Entry key Function (Scheme _ t)) m = case lookupMap nameOrder key globals of
+        Just (Target origin _) ->
+          if not (sameText (ownerName origin) owner) && any (\k -> mentions k t) private
+          then insertMap nameOrder key (closure [] (Universal key (arity t)) (arity t) []) m else m
+        _ -> m
+      mask _ _ m = m
+      updated = if null private then values else foldMapEntries mask values (terms env)
+  in World globals updated fuel
+
+-- A provider proves its own laws with the private method definitions.
+-- Layer conversions stay abstract in all client proofs. Equations can
+-- additionally use functor laws, while Boolean tests execute the methods.
+witnessModels theories checked (World globals values fuel) =
+  let entries (Inferred _ _ _ _ _ _ _ witnesses _) = witnesses
+      install (layers,functors) (_,_,Entry key Provider (Scheme _ t)) =
+        let unchanged = (layers,functors)
+            add theory =
+              let ops = concatMap methodTypes (members theories theory)
+                  numberedOps = numbered 1 ops
+                  rules = laws theories theory
+                  field (i,(n,u)) =
+                    let inverse (j,(b,_)) = if any (cancels n b) rules then [j] else []
+                    in (n,if layerMapping u then LayerMap else Conversion i (concatMap inverse numberedOps))
+                  mapped (n,_) = if mapping theories theory n then [(n,Lift)] else []
+                  put fields = insertMap nameOrder key (closure key (Witness fields) (arity t) [])
+              in if all (compose layerMethod snd) ops then
+                   let update = put (map field numberedOps)
+                   in (update layers,update functors)
+                 else case concatMap mapped ops of
+                   [] -> unchanged
+                   fields -> (layers,put fields functors)
+        in case methodResult t of
+          Applied (Known k) _ -> maybe unchanged add (findTheory theories k)
+          _ -> unchanged
+      install m _ = m
+      build table = World globals table fuel
+  in case foldl install (values,values) (concatMap entries checked) of
+    (base,equations) -> (build base,build equations)
+
+-- Use the induction rule only in proofs of equations. The actual
+-- recursive program is always checked and emitted from its own body.
+equationModels theories (World globals values fuel) =
+  let add k (Target owner (Defined _ True _ d)) m = case structuralMap theories (scope owner) d of
+        Just count -> insertMap nameOrder k (closure k StructuralMap count []) m
+        Nothing -> m
+      add _ _ m = m
+  in World globals (foldMapEntries add values globals) fuel
+
+resolveName (World globals values _) owner p n =
+  let model key = case lookupMap nameOrder key values of
+        Just v -> Right v
+        Nothing -> Left (Invalid p 73 n)
+  in case entry (scope owner) n of
+    Nothing -> if elemBy sameText n ["assert","layer","roll","descend"] then Right (closure [] (Builtin n) 2 [])
+      else if sameText n "derive" then Right (closure [] (Builtin n) 5 [])
+      else Left (Invalid p 14 n)
+    Just (Entry key form sig) -> case form of
+      Constructor i counts -> Right (constructor key i counts)
+      Selector -> Right (sourceClosure owner (Select n) 1 [])
+      Provider -> model key
+      Shape -> model key
+      Function -> case lookupMap nameOrder key values of
+        Just v -> Right v
+        Nothing -> case lookupMap nameOrder key globals of
+          Just t -> Right (named t)
+          Nothing -> if sameText key n then Right (kernelPrimitive key sig)
+            else Left (Invalid p 14 key)

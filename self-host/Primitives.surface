@@ -1,0 +1,65 @@
+export (builtin)
+import Bundle
+import Closures
+import Emit
+import Generated
+import IR
+import Recursion
+import Tasks
+import Tokens
+
+binary p n a b w =
+  if elemBy sameText n ["+","prependLeaves"] then Right (prim Add a b w)
+  else if elemBy sameText n ["-","dropLength"] then Right (prim Sub a b w)
+  else if elemBy sameText n ["*","lengthProduct"] then Right (prim Mul a b w)
+  else if elemBy sameText n ["<","shorter"] then Right (prim LtNat a b w)
+  else if sameText n ">" then Right (prim LtNat b a w)
+  else if sameText n "==" then Right (prim EqNat a b w)
+  else if sameText n "/=" then case prim EqNat a b w of
+    (x,next) -> Right (negateTest x next)
+  else if sameText n ">=" then case prim LtNat a b w of
+    (x,next) -> Right (negateTest x next)
+  else if sameText n "<=" then case prim LtNat b a w of
+    (x,next) -> Right (negateTest x next)
+  else if elemBy sameText n ["/","%","div","mod"] then
+    case prim DivMod a b (oblige p Positive b w) of
+      (x,next) -> Right (projectField (elemBy sameText n ["%","mod"]) x next)
+  else if sameText n "same" || sameText n "@sides" then Right (prim Same a b w)
+  else if sameText n "@apart" then case prim Same a b w of
+    (x,next) -> Right (negateTest x next)
+  else if sameText n "@given" then Right (choose a (Block [] b) (Block [] truth) w)
+  else Left (Invalid p 14 n)
+
+builtin p n [u,prod,choice,label,shape] later rest vs w plan rank =
+  if sameText n "derive" then resume p shape (u:prod:choice:label:later) rest vs w plan rank
+  else Left (Invalid p 14 n)
+builtin p n [fallback,accept,v] later rest vs w plan rank =
+  if sameText n "withNat" then case runtime p v of
+    Left e -> Left e
+    Right x -> case prim Numeral x zero w of
+      (test,next) -> fork test (Use p accept (v:later)) (Use p fallback later) rest vs next plan rank
+  else Left (Invalid p 14 n)
+builtin p n [a,b] later rest vs w plan rank =
+  if sameText n "layer" || sameText n "roll" then resume p b later rest vs w plan rank
+  else if sameText n "Cons" then makePair p a b later rest vs w plan rank
+  else if sameText n "descend" then resume p (descent p b) later rest vs w plan rank
+  else if sameText n "assert" then
+    capture p (Prove AssertionHolds) (Use p a [b]) (Do (Use p b later):rest) vs w plan rank
+  else case (runtime p a,runtime p b) of
+    (Right x,Right y) -> result p (binary p n x y w) later rest vs w plan rank
+    _ -> Left (Invalid p 19 n)
+builtin p n [a] later rest vs w plan rank = case runtime p a of
+  Left e -> Left e
+  Right x ->
+    let give v = resume p v later rest vs w plan rank
+        emitResult op = result p (Right op) later rest vs w plan rank
+        project second = case a of
+          PackFix (Runtime _ (Just (left,right))) -> give (if second then right else left)
+          _ -> emitResult (projectField second x w)
+    in if elemBy sameText n ["fst","firstOrLeaf"] then project False
+       else if elemBy sameText n ["snd","tailOrEmpty"] then project True
+       else if sameText n "nonempty" then emitResult (prim LtNat zero x w)
+       else if sameText n "spine" then emitResult (prim Add zero x w)
+       else if elemBy sameText n ["natTree","boolTree","PackFix","@identity"] then give a
+       else Left (Invalid p 14 n)
+builtin p n _ _ _ _ _ _ _ = Left (Invalid p 14 n)

@@ -1,0 +1,102 @@
+-- Host framing only. Sibling selection and traversal of the import graph
+-- happen in the compiled newlang step.
+module SourceBundle (bundle, checkBundle, nativeBundle, libraryFiles, readSources, diagnostic, row, decodeText) where
+
+import Control.Monad (forM)
+import Data.Char (chr, ord)
+import Data.List (sort)
+import System.Directory (listDirectory)
+import System.FilePath ((</>), takeBaseName, takeExtension)
+import Core.Value
+import Surface.Prelude (preludeSource, bundledSources)
+
+bundle, checkBundle, nativeBundle :: String -> [(String,String)] -> [(String,String)] -> Val
+bundle = requestFiles (N 2)
+checkBundle = requestFiles (N 3)
+nativeBundle = requestFiles (N 4)
+
+requestFiles :: Val -> String -> [(String,String)] -> [(String,String)] -> Val
+requestFiles version name siblings libraries = pairV version (pairV (text name) (listV files))
+  where
+    text = listV . map (N . fromIntegral . ord)
+    files = map (file 0) siblings ++ map (file 1) libraries
+    file k (n,src) = pairV (N k) (pairV (text n) (text src))
+
+libraryFiles :: [(String,String)]
+libraryFiles = ("Prelude",preludeSource) : filter ((/= "Prelude") . fst) bundledSources
+
+readSources :: FilePath -> IO [(String,String)]
+readSources dir = do
+  files <- sort . filter ((== ".surface") . takeExtension) <$> listDirectory dir
+  forM files $ \file -> (takeBaseName file,) <$> readFile (dir </> file)
+
+row :: Val -> (Int,Val)
+row v = (fromIntegral (spineLen (fstV body)),sndV body)
+  where body = sndV (sndV v)
+
+decodeText :: Val -> String
+decodeText = map (chr . fromIntegral . spineLen) . fromListV
+
+description :: Int -> String
+description k = case k of
+  13 -> "duplicate variable in pattern"
+  14 -> "unbound name"
+  19 -> "expected runtime data"
+  22 -> "expected a function"
+  43 -> "infinite type"
+  50 -> "missing or duplicate file name"
+  51 -> "duplicate import"
+  52 -> "explicit Prelude import"
+  53 -> "cyclic import"
+  54 -> "module not found"
+  55 -> "conflicting header or signature"
+  56 -> "inconsistent clauses"
+  57 -> "missing definition"
+  60 -> "type mismatch"
+  61 -> "static value in data"
+  62 -> "conflicting domains"
+  63 -> "conflicting bindings"
+  64 -> "unknown domain"
+  65 -> "kind mismatch or unresolved layer"
+  66 -> "invalid recursive field"
+  67 -> "invalid interface"
+  68 -> "invalid interface law"
+  69 -> "invalid implementation"
+  70 -> "constructor arity mismatch"
+  71 -> "unknown constructor"
+  72 -> "incompatible interfaces"
+  73 -> "unavailable structure"
+  74 -> "invalid structural operation"
+  75 -> "incomplete match"
+  76 -> "reserved name"
+  77 -> "abstract type escapes"
+  78 -> "invalid export"
+  79 -> "private name escapes"
+  89 -> "cyclic measure"
+  90 -> "cannot establish descent"
+  91 -> "callback keeps growing during recursive specialization (spec 10.4c)"
+  92 -> "match can fail"
+  93 -> "expected a positive number"
+  94 -> "expected a nonempty list"
+  95 -> "invalid Unicode scalar"
+  96 -> "unproved assertion"
+  97 -> "unproved precondition"
+  98 -> "unproved postcondition"
+  99 -> "unproved law"
+  _ -> "source error"
+
+diagnostic :: Val -> String
+diagnostic result = case fromListV (sndV result) of
+  name:v:_ ->
+    let (k,payload) = row v
+        pos x = show (spineLen (fstV x))
+        context = if k >= 43 || k `elem` [13,14,19,22] then decodeText payload else showVal payload
+        location = decodeText (snd (row name)) ++ ":" ++ pos v ++ ":" ++ pos (sndV v)
+    in unwords (filter (not . null) [location,"(" ++ show k ++ ")",description k,context])
+  [name] -> decodeText (snd (row name)) ++ " " ++ status
+  _ -> status
+  where
+    status = case fstV result of
+      N 1 -> "invalid source bundle"
+      N 4 -> "work limit or unsupported internal form"
+      k -> "status " ++ show k

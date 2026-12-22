@@ -1,0 +1,5 @@
+-- Add positive inputs to the running total. Zero resets the counter.
+step (_, (s, i)) =
+  if fewerChildren emptyTree i
+  then (extendTree s i, extendTree s i)
+  else (emptyTree, emptyTree)

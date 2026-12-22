@@ -1,0 +1,29 @@
+-- Verification and specialization are shared by inspection and Core emission.
+export (compileBundle)
+import Bundle
+import CheckModules
+import Link
+import Promises
+import SourceRequest
+import Specialize
+import Verify
+import Work
+
+compileBundle emit checking entry files = case inferBundle entry files of
+  Left issue -> reportIssue issue
+  Right checked ->
+    let size (FileText _ _ xs) n = length xs + n
+        fuel = workList (2048 + 8 * foldr size 0 files)
+        failure e = reportIssue (entry,e)
+    in case link fuel checked of
+      Left e -> failure e
+      Right world -> case verifyModules world checked of
+        Left issue -> reportIssue issue
+        -- Libraries still have to discharge every module obligation.
+        -- A program must also verify its fully specialized entry point.
+        Right _ -> if checking && isNothing (target world "step") then (0,[])
+          else case specialize world entry [] of
+            Left e -> failure e
+            Right initial -> case verified fuel initial (specialize world entry) of
+              Left e -> failure e
+              Right (program,orders) -> if checking then (0,[]) else emit fuel program orders

@@ -54,15 +54,19 @@ distinguishable naturals.
 1. Check the signatures and totality of the operations. Prove
    every declared and inherited law using the provider definitions.
    An implementation cannot assume its own pending laws. A structural
-   induction hypothesis may be used only for a strict child.
+   induction hypothesis may be used only for a strict child. When a
+   mapping takes implementation parameters, a recursive call must also
+   pass the same witnesses in the same order to use that hypothesis.
 2. A client can instantiate a public law with suitably typed values and
    total functions. Each method occurrence refers to the **same bound
    implementation** throughout that instantiation. Restricting a bundle
    to a parent preserves that identity. Two parameters of the same
    interface and type can still denote different implementations.
-3. A generic construction can establish a new contract using the
-   contracts of its inputs. A caller supplies evidence for the inputs,
-   with no need to repeat the generic derivation.
+   A checked [composition](surface-composition.md) retains its builder
+   and ordered input identities even across a module boundary.
+3. A [generic implementation](surface-construction.md) can establish a
+   new contract using the contracts of its inputs. A caller supplies
+   evidence for the inputs, with no need to repeat the generic derivation.
 4. Check the link against the actual definitions that discharged the
    obligations. Keep proof information out of executable data. A
    failed proof rejects the claim. Equality of values gives no permission
@@ -74,7 +78,7 @@ only a callback can ask for that callback directly.
 
 ## Mapping over a pair of functors
 
-The [generic client](experiments/surface/obligations/Client.surface) needs
+The [nested map in Lawful.surface](examples/surface/Lawful.surface) needs
 no representation of either constructor.
 
 ```haskell
@@ -111,7 +115,7 @@ the order of applications such as `q (p x)`. Repeated applications
 to the same symbolic argument agree. An attempted inspection of an opaque
 field stops the proof.
 
-For the [binary tree](experiments/surface/obligations/Trees.surface),
+For the `Trees` example in the [CLI tests](test/cli/Typed.hs),
 the leaf case reduces to a single field. In `Fork l r` the two children
 are distinct arbitrary trees. The checker may apply the two induction
 hypotheses on `l` and on `r` independently. For example, two successive
@@ -121,11 +125,11 @@ checks that the implementation terminates.
 
 The same procedure checks `List`, `Maybe` and `Either e` in the prelude
 and `Identity` in [FunctionalInstances](lib/FunctionalInstances.surface).
-It checks the inherited method even if the implementation is unused. A
-[tree that exchanges branches](experiments/surface/obligations/BadTrees.surface)
-and a [traversal whose map loses every value](experiments/surface/obligations/BadInherited.surface)
-both fail the identity obligation. A provider can also rely on previously
-checked implementations when a field contains another collection.
+It checks the inherited method even if the implementation is unused. The
+`Mirror` test exchanges the branches of a tree and `InheritedMap`
+discards every element of a list. Both fail the identity obligation.
+A provider can also rely on previously checked implementations when
+a field contains another collection.
 
 ```haskell
 data Rows a = Rows (List (Maybe a))
@@ -141,8 +145,8 @@ empty path yields an empty path when identity is declared. Composition
 allows adjacent lifts by the same method and witness to combine their
 paths recursively. The witness is the identity of the
 parameter, so lifting `p` with `m` need not agree with lifting it with
-`n`, even at the same constructor type. The driver tests that invalid
-inference explicitly.
+`n`, even at the same constructor type. The `Interchange` test checks
+that the compiler rejects that inference.
 
 These rules suffice for this example. A different normal form is a
 proof failure, which need not mean that a concrete counterexample exists.
@@ -156,9 +160,10 @@ least order x y = if le order x y then x else y
 law symmetric order x y = least order x y === least order y x
 ```
 
-The client proves associativity, commutativity and idempotence, the
-three [semilattice](lib/Algebra.surface) equations. An arbitrary Boolean
-callback would provide no basis for the first two conclusions.
+The `symmetric` law expresses commutativity. Together with associativity
+and idempotence it gives the three [semilattice](lib/Algebra.surface)
+equations. An arbitrary Boolean callback would provide no basis for
+commutativity or associativity.
 
 For `ascending` and the [alternative orders](lib/OrderInstances.surface) the
 [interface checker](src/Surface/Typed/Interface.hs) generates ordinary
@@ -187,16 +192,10 @@ chooses which order is conventional.
 
 ## Running the regression checks
 
-From the repository root with GHC available, run
-
-```sh
-runghc -Wno-x-partial -isrc experiments/surface/CheckObligations.hs
-```
-
-The [driver](experiments/surface/CheckObligations.hs) uses the normal
-compiler for all proofs. It evaluates the
-[linked application](experiments/surface/obligations/Run.surface) on
-eight inputs with each natural order. It expects eight rejections.
+Run `cabal test cli-test` from the repository root. The
+[typed CLI suite](test/cli/Typed.hs) runs [Lawful.surface](examples/surface/Lawful.surface)
+on four inputs with both natural orders. It also checks the diagnostics
+for invalid implementations and client claims.
 
 | Rejected case | Missing justification |
 | --- | --- |
@@ -207,10 +206,14 @@ eight inputs with each natural order. It expects eight rejections.
 | Ordering by parity | Antisymmetry |
 | Cyclic comparison | Transitivity |
 | Interchanging two functor parameters | Identity of the implementation |
-| Returning the left operand unconditionally | Commutativity |
+| Proving symmetric selection with a partial order | Totality |
 
 ## Current limits
 
+* For unconditional client equalities the [equational calculus](surface-equations.md)
+  can combine laws from distinct implementations, including carrier and
+  mapping laws in one proof. For instance, `fmap m (combine n (empty n)) === id`
+  uses left identity for `n` and mapping identity for `m`.
 * Constructor interfaces can declare either or both mapping equations.
   Recognition uses their shape, the polymorphic method signature and
   the prelude `id` and `compose`. The interface, method, binders and
@@ -229,4 +232,8 @@ eight inputs with each natural order. It expects eight rejections.
   one million axiom evaluations. A binary order fits for three variables.
   Exceeding a limit rejects the proof.
 
-See [spec sections 9.10–9.14](spec.txt) for the boundary rules.
+* Open carrier implementations support unconditional equalities. Products
+  and visible single-constructor payloads can have independent proofs
+  for their fields. Each scalar proof can use one input implementation.
+
+See [spec sections 9.10–9.16](spec.txt) for the boundary rules.

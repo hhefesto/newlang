@@ -28,6 +28,16 @@ different identities for an empty collection. The inferred type of
 without supporting `fmap`. The local `reduce` fixes the collection once
 and leaves the monoid open.
 
+To compute both totals in one fold, combine the two choices with
+[`productMonoid`](surface-construction.md).
+
+```haskell
+bothTotals = mapFold (productMonoid addition multiplication) (\x -> (x,x))
+```
+
+`bothTotals [2,3,4]` gives `(9,24)` and `bothTotals []` gives `(0,1)`.
+The prelude proves the product laws once for arbitrary monoids.
+
 | Everyday call | Explicit choice |
 | --- | --- |
 | `map f xs` | `fmap listOps f xs` |
@@ -87,7 +97,7 @@ to select successful results from a list.
 | Task | Useful bindings |
 | --- | --- |
 | Combine functions | `id`, `const`, `apply`, `compose`, `flip`, `on`, `curry`, `uncurry` |
-| Work with products | `fst`, `snd`, `swap`, `first`, `second`, `both` |
+| Work with products | `fst`, `snd`, `swap`, `first`, `second`, `both`, `zipPairWith`, `productMonoid` |
 | Logic and order | `bool`, `not`, `iff`, `xor`, `implies`, `compare`, `comparing`, `min`, `max`, `clamp` |
 | Optional values | `maybe`, `isJust`, `isNothing`, `fromMaybe`, `orElse`, `bindMaybe`, `catMaybes`, `sequenceMaybe` |
 | Results with errors | `either`, `mapLeft`, `mapRight`, `mapBoth`, `bindRight`, `lefts`, `rights`, `sequenceEither` |
@@ -113,6 +123,62 @@ Text uses natural code points. `words` splits on ASCII whitespace,
 `lines` splits on LF, and `parseNat` accepts a nonempty sequence of
 ASCII decimal digits. All lists are finite. State and effects belong at
 the `step` boundary.
+
+## Collections
+
+Import the modules you need. Each collection hides its constructors.
+Updates produce a new value and leave the original available to callers.
+
+| Module | Representation and operations |
+| --- | --- |
+| [Map](lib/Map.surface) | AVL tree with cached height and size. Search, insertion and deletion visit a logarithmic number of nodes. `mapEntries` returns pairs in key order. |
+| [Set](lib/Set.surface) | Map with unit values. Includes union, intersection, difference, subset and disjointness. `keysSet` extracts the keys of a map and `restrictKeys` selects entries. |
+| [Queue](lib/Queue.surface) | Two lists for FIFO work queues. `enqueue` pushes at the back and `dequeue` returns `Maybe (a, Queue a)`. Reversing the back list costs one pass when the front runs out. |
+| [Array](lib/Array.surface) | Dense zero-based indices in a natural-keyed map. `pushArray` extends the array. Both `indexArray` and `updateArray` return `Nothing` out of bounds. |
+| [Bytes](lib/Bytes.surface) | List of checked byte values. `packBytes` rejects values above 255. The builder appends bytes, chunks and fixed-width little-endian naturals, rejecting overflow. |
+| [Graph](lib/Graph.surface) | Adjacency lists indexed by key. Supports transposition and strongly connected components in dependency order. |
+
+Maps, sets and graphs take an explicit comparison. Use `compare` for
+natural keys, `compareWith order` for a `TotalOrder`, or import
+[Order](lib/Order.surface) for `compareList` and `comparePair`. Use
+the same ordering for every operation on a collection and for both
+operands of a union. The type checker cannot enforce this agreement.
+
+```haskell
+import Map
+import Order
+
+countNames names =
+  let cmp = compareList compare
+      counts = mapFromListWith cmp (+) (map (\name -> (name,1)) names)
+  in mapEntries counts
+```
+
+`countNames ["x","i","x"]` gives `[("i",1),("x",2)]`.
+`mapFromList` keeps the last value of a repeated key. `insertMapWith`
+and `mapFromListWith` pass the new value to the combining function
+first. `unionMap` prefers the left operand, and `unionMapWith` passes
+the left value first.
+
+```haskell
+import Graph
+
+groups = stronglyConnected compare
+  [("parse",0,[1]),("scan",1,[2]),("advance",2,[1])]
+```
+
+Rows contain a payload, its key and its dependencies. Here `scan`
+and `advance` form a single `Cyclic` group before `Acyclic "parse"`.
+A self-edge also makes a singleton cyclic. The last row for each key
+wins and references to absent keys are ignored. Order within a cycle
+and between unrelated groups is unspecified.
+
+The operation counts above describe the data structures. The cost of
+comparing keys, computing recursion bounds and evaluating arithmetic
+also matters. For larger examples use the arena or
+`--backend interpreter --model digits`. See the
+[collection checks](test/prelude/Collections.surface) and
+[graph checks](test/prelude/GraphChecks.surface) for executable examples.
 
 ## Derive a policy where you use it
 
@@ -171,12 +237,39 @@ for the tested inputs.
 
 ## At the host boundary
 
-Use `decodeNat` for a checked conversion, `readNat fallback` for a default,
-and `rawNat` or `rawBool` to encode a result. `rawList` and `listRaw` view
-a tree as a finite list of raw left children and vice versa. `same`
-compares two raw trees structurally. `spine` counts right edges even on
-malformed numerals. `rawFst`, `rawSnd`, `rawAdd`, `rawSub`, `rawMul` and
-`rawLt` expose the core tree operations for protocols that use them.
-For example, `rawAdd x y` prepends as many zeros to `x` as there are
-right edges in `y`. Use ordinary numeric operations after validating
-inputs when you need numeric results.
+Import [Boundary](lib/Boundary.surface) to write a transition of type
+`s -> i -> (s,o)`. Use `step = numbers transition` for numeric state,
+input and output. The adapter checks each incoming number and defaults
+malformed values to zero. For other protocols, use
+
+```haskell
+step = machine restore save decode encode transition
+```
+
+`restore` handles zero at startup and every possible resumed state.
+`save` writes a state that `restore` should recover. The types of these
+functions must agree with the transition. Test the round trip and the
+wire format separately. [Stats](examples/surface/Stats.surface) checks the
+entire saved pair and ignores malformed input.
+
+A host tree has type `Fix List`. `emptyTree` is `PackFix []`, and
+`treeCons x (PackFix xs)` builds `PackFix (x:xs)`. `forest` exposes
+the list. The first child and remaining tree are `firstTree` and
+`restTree`, both defaulting to the empty tree. `isPair` tests for a
+nonempty list. `same` compares trees structurally.
+
+* `isNumeral` tests whether every child is empty. `withNat fallback f t`
+  calls `f` with the checked numeral or returns the fallback. `decodeNat`
+  returns a `Maybe Nat` and `readNat fallback` returns a `Nat`.
+  Encode numbers and Booleans with `natTree` and `boolTree`.
+* `spine` counts children, including nonempty ones. `fewerChildren`
+  compares counts. `extendTree x y` prepends one empty child to `x`
+  per child of `y`. `trimTree x y` drops that many, stopping at zero.
+  The [low-level counter](examples/counter.surface) illustrates this
+  distinction. On input `(1,0)` it adds one. The checked counter adds zero.
+* The underlying list operations are `shorter xs ys`, `shorterThan xs n`,
+  `dropLength xs ys`, `lengthProduct xs ys` and `tailOrEmpty xs`.
+  `dropLength` drops as many elements from `xs` as there are in `ys`.
+  `lengthProduct` multiplies the lengths. For lists of trees, `firstOrLeaf`
+  returns the first child or an empty tree. `prependLeaves t xs` prepends
+  one empty child to `t` per item in `xs`.

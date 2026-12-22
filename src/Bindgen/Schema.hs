@@ -68,7 +68,6 @@ data Scope = Scope
 -- Read the checked source declarations before structural erasure. An
 -- imported abstract domain does not grant access to its constructor tags.
 buildScope :: Loaded -> Either String (Scope, Bool)
-buildScope Loaded{} = Left "bindgen requires checked source declarations"
 buildScope CheckedSources{ldSources = sources, ldMain = name} = do
   src <- maybe (Left ("unknown main module " ++ name)) Right (M.lookup name sources)
   let m = typedBody src
@@ -100,7 +99,7 @@ resolveExpr scope pos expr = case expr of
   EVar _ "Bool" -> pure TBool
   EVar _ "Char" -> pure TChar
   EVar _ "Text" -> pure TText
-  EVar _ "Raw" -> pure TAny
+  EApp (EVar _ "Fix") (EVar _ "List") -> pure TAny
   EPair a b -> TPair <$> resolveExpr scope pos a <*> resolveExpr scope pos b
   EVar p name -> resolveData scope p name
   EApp (EVar _ "List") t -> TList <$> resolveExpr scope pos t

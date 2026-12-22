@@ -1,0 +1,6 @@
+-- The two projections can share one traversal after map id disappears.
+step (_, (s,i)) =
+  let xs = forest i
+      p = map firstTree xs
+      q = map firstTree (map id xs)
+  in (s,(p,q))

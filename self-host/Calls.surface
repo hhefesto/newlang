@@ -1,0 +1,230 @@
+-- Reduce saturated calls. A recursive call reserves its instance before
+-- visiting the body so direct and mutual back edges need no expansion.
+export (use, invokeBody, localBindings, homeOf, assumeInputs)
+import Bindings
+import Bundle
+import Closures
+import Emit
+import Environment
+import IR
+import InferTypes
+import Link
+import Map
+import Match
+import Patterns
+import Primitives
+import Providers
+import Recursion
+import Syntax
+import Tasks
+import Tokens
+
+-- A caller supplies a refined value or proves the conversion at its
+-- argument occurrence. Preserve that fact across a recursive instance
+-- boundary, including when a named function is used as a callback.
+nonzero (Known name) = sameText name "Positive"
+nonzero (Applied (Known name) _) = sameText name "NonEmpty"
+nonzero _ = False
+assumeInputs (Applied (Applied (Known op) t) rest) (x:xs) w =
+  let next = case x of
+        PackFix (Runtime a _) -> if nonzero t then emit (Assume [] a) w else w
+        _ -> w
+  in if sameText op "->" then assumeInputs rest xs next else w
+assumeInputs _ _ w = w
+
+localBindings owner env ds outer =
+  let bind (Binding p n ar _ _ _) = (n,sourceClosure owner (Local p n ds) ar env)
+  in append (map bind ds) outer
+
+-- A proof host assumes the guard, then calls the function. Evaluating
+-- a universally quantified callback again can give a fresh result.
+preTask p entering (Here owner env) (Requires,x) =
+  let callback (_,PackFix (Closure (Code _ (Universal _ _) _) _ _)) = True
+      callback _ = False
+      run claim = Start p claim (Eval (Here owner env) x [])
+  in if entering then run Suppose:(if any callback env then [run (Prove Precondition)] else [])
+     else [run (Prove Precondition)]
+preTask p entering scope (Decreasing,x) = [Start p (Measure entering) (Eval scope x [])]
+preTask _ _ _ _ = []
+needed entering inline (Decreasing,_) = entering || not inline
+needed _ _ _ = True
+postTask p entering scope (Ensures,x) =
+  [Post p (if entering then Prove Postcondition else Suppose) scope x]
+postTask _ _ _ _ = []
+
+-- An instance assumes the precondition checked by every incoming call
+-- and proves its own postcondition. Inlined calls prove both.
+conditions _ _ _ _ _ _ Nothing w = Right ([],[],w)
+conditions world p entering inline (Here owner env) args (Just (Header q pat cs)) w =
+  let ps = unpackParameters (length args) pat
+  in case matchRow (work world) q (scope owner) ps args env w of
+    Left e -> Left e
+    Right (test,inner,next) ->
+      let local = Here owner inner
+          pre = concatMap (preTask p entering local) (filter (needed entering inline) cs)
+          post = concatMap (postTask p (entering || inline) local) cs
+          checked = if entering then emit (Assume [] test) next else oblige q Matches test next
+      in Right (pre,post,checked)
+
+-- The last row of a typed exhaustive match cannot fall through. The
+-- actual test is retained for any partial row, even a single lambda.
+invokeBody world entering (Here owner env) (Binding p n ar bodies sig hdr) args later rest vs w plan rank =
+  let home = Here owner env
+      matrix = map (compose (unpackParameters ar) fst) bodies
+  in case covers (work world) (scope owner) matrix of
+    Left e -> Left e
+    Right total -> case conditions world p entering True home args hdr w of
+      Left e -> Left e
+      Right (pre,post,next) ->
+        let finish = if null post then rest else append post (Continue p later:rest)
+            outstanding = if null post then later else []
+            body = Rows p home ar bodies args outstanding total
+        in stepOn (append pre (Do body:finish)) vs next plan rank
+
+-- Section 10.4c. Count new peaks for the same lexical definition on
+-- this path, including re-entry through another definition. A callback
+-- can start deep, or change shape finitely before it stabilizes.
+enter p name site depth (Growth path) =
+  let update peak count =
+        if count >= 12 then Left (Invalid p 91 name)
+        else Right (Growth (insertMap nameOrder site (peak,count) path))
+  in case lookupMap nameOrder site path of
+    Nothing -> update depth 0
+    Just (peak,count) ->
+      if depth > peak then update depth (count+1) else Right (Growth path)
+
+queue p name site (Flat key depth args params template next) (Plan index pending path budget) w =
+  case lookupMap nameOrder key index of
+    Just i -> Right (i,args,Plan index pending path budget,w)
+    Nothing -> case enter p name site depth path of
+      Left e -> Left e
+      Right child ->
+        let i = 2 + mapSize index
+            more = Pending i p params template child:pending
+            plan = Plan (insertMap nameOrder key i index) more path budget
+        in Right (i,args,plan,reserve (next - counter w) w)
+
+callback (PackFix (Closure _ _ _)) = True
+callback _ = False
+
+-- Use the same lexical environment as a queued instance, including
+-- the recursive group of a local helper.
+homeOf owner (Local _ _ ds) env = Here owner (localBindings owner env ds env)
+homeOf owner _ env = Here owner env
+
+-- Look up the same key the queue would use. A second use of the same
+-- fold with a different callback need not be part of this cycle.
+-- Signatures have independent proof roots. A header additionally
+-- carries call-site obligations, which must stay on the ordinary path.
+expand (Plan index todo path (Trial keys left slots active)) (Flat key _ _ _ _ _)
+       (Binding _ _ ar ((pat,_):_) _ Nothing) args w rest =
+  if elemBy sameText key keys && any callback args && shortInput (unpackParameters ar pat) args
+  then let jobs = if active then rest else EndExpansion (counter w):rest
+           next = Plan index todo path (Trial keys (left-1) slots True)
+       in if left == 0 then Left Limit else Right (Just (jobs,next))
+  else Right Nothing
+expand _ _ _ _ _ _ = Right Nothing
+
+recursiveCall world p (Code owner ref ar) env (Binding q n count rows sig hdr) args later rest vs w plan rank =
+  if nonempty later then Left (Invalid p 19 n)
+  else case conditions world p False False (Here owner env) args hdr w of
+    Left e -> Left e
+    Right (pre,post,next) ->
+      let value = embed (Closure (Code owner ref ar) env args)
+          site = append (spelling (ownerName owner)) (refKey ref)
+          d = Binding q n count rows sig hdr
+      in case flatten (work world) (counter next) value of
+        Left e -> Left e
+        Right flat -> case expand plan flat d args w rest of
+          Left e -> Left e
+          -- Arguments have run. Preserve captures by matching before
+          -- flattening them into fresh parameters at the call boundary.
+          Right (Just (jobs,trial)) ->
+            invokeBody world False (homeOf owner ref env) d args [] jobs vs w trial rank
+          Right Nothing -> case queue p n site flat plan next of
+            Left e -> Left e
+            Right (i,actuals,more,final) ->
+              let jobs = append pre (CallInstance p i actuals:append post rest)
+              in stepOn jobs vs final more rank
+
+bundle world p owner n fields args later rest vs w plan rank =
+  let member name = case global world p (localSymbol owner (methodName n name)) of
+        Right (PackFix (Closure code env _)) -> Right (embed (Closure code env args))
+        Right _ -> Left Limit
+        Left e -> Left e
+  in case traverseEither member fields of
+    Left e -> Left e
+    Right values ->
+      let value = closure owner (Operations fields) 1 (zip fields values)
+      in resume p value later rest vs w plan rank
+
+selector p name (PackFix (Closure (Code _ (Operations _) _) env _)) later rest vs w plan rank =
+  case lookupBy sameText name env of
+    Just v -> stepOn (Do (Use p v later):rest) vs w plan rank
+    Nothing -> Left (Invalid p 69 name)
+selector p name _ _ _ _ _ _ _ = Left (Invalid p 69 name)
+
+-- The closure key includes ordered static arguments, so even a builder
+-- that ignores an argument cannot equate two different witnesses.
+witness world p code fields args later rest vs w plan rank =
+  case flatten (work world) 0 (embed (Closure code [] args)) of
+    Right (Flat key _ [] _ _ _) ->
+      let field (n,Lift) = (n,mappingFunction (qualify key n))
+          field (n,LayerMap) = (n,layerFunctor (qualify key n))
+          field (n,Conversion i inverses) =
+            let op = 0:4:i:append (spelling inverses) key
+            in (n,closure [] (Universal op 1) 1 [])
+          bundle = case fields of
+            Nothing -> mappingFunction key
+            Just methods ->
+              let env = map field methods
+              in closure [] (Operations (map fst env)) 1 env
+      in resume p bundle later rest vs w plan rank
+    _ -> Left (Invalid p 99 [])
+
+saturated world p (Code owner ref ar) env args later rest vs w plan rank =
+  let home = Here owner env
+      code = Code owner ref ar
+      call origin (Defined key rec ty d) =
+        if rec then recursiveCall world p (Code origin (Named (Defined key rec ty d)) ar) env d args later rest vs w plan rank
+        else invokeBody world False (Here origin env) d args later rest vs (assumeInputs ty args w) plan rank
+  in case ref of
+    Builtin n -> builtin p n args later rest vs w plan rank
+    Construct i counts -> result p (construct p i counts args w) later rest vs w plan rank
+    Named def -> call owner def
+    Deferred key -> case target world key of
+      Nothing -> Left (Invalid p 14 key)
+      Just (Target origin def) -> call origin def
+    Lambda site n pat body ->
+      invokeBody world False home (Binding site [] n [(pat,body)] Nothing Nothing) args later rest vs w plan rank
+    Local site name ds -> case find (compose (sameText name) bindingName) ds of
+      Nothing -> Left (Invalid site 14 name)
+      Just d -> recursiveCall world p code env d args later rest vs w plan rank
+    Select name -> case args of
+      [dictionary] -> selector p name dictionary later rest vs w plan rank
+      _ -> Left Limit
+    Witness fields -> witness world p code (Just fields) args later rest vs w plan rank
+    StructuralMap -> witness world p code Nothing args later rest vs w plan rank
+    MakeBundle n fields -> bundle world p (ownerName owner) n fields args later rest vs w plan rank
+    Operations _ -> Left (Invalid p 19 [])
+    Universal (0:2:key) _ -> case args of
+      [fn,PackFix (Runtime x _)] -> case assign (Abstract [0,3] []) w of
+        (probe,next) -> stepOn (Do (Use p fn [dynamic probe]):LiftMap p key probe x later:rest) vs next plan rank
+      _ -> Left (Invalid p 99 key)
+    Universal n _ ->
+      let op = case traverseEither (runtime p) args of
+            Right xs -> Abstract n xs
+            Left _ -> Abstract [] []
+      in case assign op w of
+        (x,next) -> resume p (dynamic x) later rest vs next plan rank
+
+use world p (PackFix (Closure (Code owner ref ar) env supplied)) more rest vs w plan rank =
+  let args = append supplied more
+      code = Code owner ref ar
+  in if length args < ar then deliver (embed (Closure code env args)) rest vs w plan rank
+     else saturated world p code env (take ar args) (drop ar args) rest vs w plan rank
+use _ p (PackFix (Choice test a b)) args rest vs w plan rank =
+  fork test (Use p a args) (Use p b args) rest vs w plan rank
+use _ p (PackFix (Runtime x fields)) args rest vs w plan rank =
+  if null args then deliver (embed (Runtime x fields)) rest vs w plan rank else Left (Invalid p 22 [])
+use _ _ (PackFix Unreachable) _ rest vs w plan rank = deliver (embed Unreachable) rest vs w plan rank

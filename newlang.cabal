@@ -4,6 +4,10 @@ version:            0.1.0.0
 synopsis:           Compiler for a total, cost-aware language with a point-free core
 build-type:         Simple
 extra-source-files: lib/*.surface
+                    self-host/*.surface
+                    self-host/GenerateClasses.hs
+                    self-host/Bootstrap.hs
+                    self-host/README.md
                     runtime/c/*.h
                     runtime/c/*.c
                     test/cases/*.surface
@@ -11,6 +15,7 @@ extra-source-files: lib/*.surface
                     test/prelude/*.surface
                     examples/*.surface
                     examples/surface/*.surface
+                    examples/surface/*.domain
                     examples/tictactoe-hs/*.hs
                     examples/tictactoe-c/*.h
                     examples/tictactoe-c/*.c
@@ -23,7 +28,14 @@ common shared
 library internal
     import:           shared
     hs-source-dirs:   src
-    build-depends:    array, bytestring, process, transformers
+    other-modules:    Core.LowerBound
+                      Core.Sharing
+                      Core.Syntax
+                      Core.PredictorHelper
+                      Surface.Descent.Domain
+                      Surface.Descent.Returns
+                      Surface.Transition
+    build-depends:    array, binary, bytestring, process, transformers
     exposed-modules:  Backend.Arena
                       Backend.Arena.Checked
                       Backend.Arena.ArithmeticRule
@@ -51,6 +63,9 @@ library internal
                       Bindgen.Haskell
                       Bindgen.C
                       Core.Term
+                      Core.Content
+                      Core.Dag
+                      Core.SHA256
                       Core.Growth
                       Core.Value
                       Core.Library
@@ -60,6 +75,10 @@ library internal
                       Core.CostProgram
                       Core.Demand
                       Core.Report
+                      Core.Selection
+                      Core.Recurrence
+                      Core.Potential
+                      Core.Symbolic
                       Core.Opt
                       Core.Text
                       Surface.Typed
@@ -69,11 +88,19 @@ library internal
                       Surface.Typed.Environment
                       Surface.Typed.Check
                       Surface.Typed.Equation
+                      Surface.Typed.Calculus
+                      Surface.Typed.Proof
                       Surface.Typed.Mapping
+                      Surface.Typed.Optimize
+                      Surface.Typed.Product
+                      Surface.Typed.Symbolic
                       Surface.Typed.Interface
+                      Surface.Typed.Layer
+                      Surface.Typed.LayerLaws
                       Surface.Typed.Conditions
                       Surface.Typed.Verify
                       Surface.Syntax
+                      Surface.Semantic
                       Surface.Lexer
                       Surface.Parser
                       Surface.IR
@@ -81,8 +108,15 @@ library internal
                       Surface.Elab
                       Surface.Prelude
                       Surface.Compile
+                      Surface.Plans
+                      Surface.Traversal
+                      Surface.EGraph
                       Surface.Lower
+                      Surface.Termination
+                      Surface.Descent
                       Surface.Prove
+                      Surface.Shape
+                      Surface.ProofCache
                       Surface.Linear
                       Surface.Recursion
                       Surface.Interp
@@ -98,6 +132,7 @@ library
                     , Bindgen.Haskell
                     , Bindgen.C
                     , Core.Term
+                    , Core.Content
                     , Core.Growth
                     , Core.Value
                     , Core.Library
@@ -106,6 +141,9 @@ library
                     , Core.Build
                     , Core.CostProgram
                     , Core.Report
+                    , Core.Selection
+                    , Core.Recurrence
+                    , Core.Symbolic
                     , Core.Opt
                     , Core.Text
                     , Surface.Syntax
@@ -116,25 +154,110 @@ library
                     , Surface.Elab
                     , Surface.Prelude
                     , Surface.Compile
+                    , Surface.Plans
                     , Surface.Lower
                     , Surface.Prove
                     , Surface.Interp
 
 executable newlang
     import:           shared
-    hs-source-dirs:   app
-    other-modules:    Options, ArenaHost, ParallelHost
-    ghc-options:      -threaded
+    hs-source-dirs:   app, self-host
+    other-modules:    CompilerHost, SourceBundle, CoreReply, NativeReply,
+                      Options, TerminalHost, ArenaHost, ParallelHost, ProofHost, StoreHost
+    -- Allow a larger nursery for compiling BuildMain without changing
+    -- the memory defaults for small programs and interactive sessions.
+    ghc-options:      -threaded -rtsopts
     main-is:          Main.hs
-    build-depends:    newlang:internal, directory, filepath, text, stm
+    build-depends:    newlang:internal, bytestring, directory, filepath, process, text, stm
 
 test-suite newlang-test
     import:           shared
     type:             exitcode-stdio-1.0
     hs-source-dirs:   test
-    other-modules:    Literal
+    other-modules:    Literal, ParserDescent, ShapeChecks
     main-is:          Main.hs
-    build-depends:    newlang:internal, directory
+    build-depends:    newlang:internal, bytestring, directory
+
+test-suite lexer-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    hs-source-dirs:   self-host
+    main-is:          Check.hs
+    build-depends:    newlang:internal
+
+test-suite parser-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    hs-source-dirs:   self-host
+    main-is:          ParserCheck.hs
+    other-modules:    StepChecks
+    build-depends:    newlang:internal
+
+test-suite build-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    ghc-options:      -rtsopts -with-rtsopts=-A64m
+    hs-source-dirs:   self-host, test/cli
+    main-is:          BuildCheck.hs
+    other-modules:    StepChecks, SourceBundle, CoreReply, NativeReply, CompilerHost, Typed, TypedParity
+    build-tool-depends: newlang:newlang
+    build-depends:    newlang:internal, bytestring, process
+
+test-suite frontend-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    ghc-options:      -rtsopts -with-rtsopts=-A64m
+    hs-source-dirs:   self-host
+    main-is:          FrontCheck.hs
+    other-modules:    StepChecks, SourceBundle, FrontReply
+    build-depends:    newlang:internal
+
+test-suite inference-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    ghc-options:      -rtsopts -with-rtsopts=-A64m
+    hs-source-dirs:   self-host
+    main-is:          InferenceCheck.hs
+    other-modules:    StepChecks, SourceBundle
+    build-depends:    newlang:internal
+
+test-suite resolver-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    hs-source-dirs:   self-host
+    main-is:          ResolverCheck.hs
+    other-modules:    StepChecks
+    build-depends:    newlang:internal
+
+test-suite typecheck-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    -- The proof trace produces short-lived values like the Core generator.
+    ghc-options:      -rtsopts -with-rtsopts=-A64m
+    hs-source-dirs:   self-host
+    main-is:          TypeCheckTest.hs
+    other-modules:    StepChecks, StepCases
+    build-depends:    newlang:internal
+
+test-suite coregen-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    -- Keep short-lived values from triggering frequent collections of the compiler.
+    ghc-options:      -rtsopts -with-rtsopts=-A64m
+    hs-source-dirs:   self-host
+    main-is:          CoreGenTest.hs
+    other-modules:    StepChecks, StepCases, CoreReply
+    build-depends:    newlang:internal
+
+test-suite report-test
+    import:           shared
+    type:             exitcode-stdio-1.0
+    -- Report generation creates many short-lived values.
+    ghc-options:      -rtsopts -with-rtsopts=-A64m
+    hs-source-dirs:   self-host
+    main-is:          ReportTest.hs
+    other-modules:    StepChecks, CoreReply
+    build-depends:    newlang:internal
 
 test-suite linear-test
     import:           shared
