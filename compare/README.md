@@ -81,10 +81,24 @@ as newlang in every row where both answered (`bounds.tsv` has no
     e676e31 on the rows that then took over a second: 0.30 s against
     1.03 to bound adding 10,000. It is still past 60 s for adding ten
     million, for the largest gcd and for lists of 100 numbers or more.
-- **newlang's size formula** (new, `build --proof-opt --all-inputs`):
-  for counter, time <= 57 + 17D + 30L + 6LD, which is 3.5 times the
-  measured run at ten million. gcd and sumlist get none (`unbounded loop
-  in cost program, loop body may grow magnitude multiplicatively`).
+- **newlang's certificate** (new at 6f9d830, ec3c718: `stream` with
+  `--max-time` or `--budget` proves a bound at start and skips the
+  predictor): for counter under the reference model, time <= 468, 5,127,
+  66,179, 780,218, 9,000,257, 106,000,309 and 1,180,000,348 from adding
+  10 to adding ten million, 1.14 to 1.55 times the measured run, in
+  about 13 microseconds (the `selection` line of `--measure`). At ten
+  million, where the predictor gives nothing in 60 s, the whole session
+  with its certificate takes 0.99 s. gcd and sumlist get none and fall
+  back to the predictor. `build --proof-opt --all-inputs` prints a
+  formula for counter, time <= 57 + 17D + 30L + 6LD in the boundary's
+  logical size L; the host also runs a recurrence analysis and keeps the
+  smaller bound (newlang's docs/optimization.md, "Skipping prediction
+  with a time bound"). For gcd and sumlist both are inconclusive
+  (`unbounded loop in cost program, loop body may grow magnitude
+  multiplicatively`). Table: `certified.tsv`, from `zsh certified.zsh
+  NEWLANG`. Correction: an earlier version of this file put L = 2n + 3
+  into the formula by hand and called it 3.5 times the run; L counts
+  logical nodes, not n, and the numbers above are newlang's own.
 - **newtel's bound** comes with its session in 3 to 21 ms. Its
   closeness to the counted run is in newtel's own `impl/MEASURED.md`
   (its judge, 2026-12-18): exact, or within 6% in steps, on counter, gcd

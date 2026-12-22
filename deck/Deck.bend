@@ -1,7 +1,7 @@
 # newlang and telomare-laws, compared: the slides. What a slide says is
 # this value; how it looks is bend-deck's view of it. Every animation's
 # frames come from Moves.bend, which runs the translations and the
-# meanings themselves. The short deck (10 slides, 2026-12-22): the
+# meanings themselves. The short deck (12 slides, 2026-12-22): the
 # 32-slide one of 2026-12-16 to 18 is this file at 19265c6.
 
 import Base
@@ -38,7 +38,7 @@ def src.dep(+what: String) -> String:
 def s.title() -> D.Slide:
   D.Slide{"compare and contrast", "newlang and telomare-laws: two total languages over the same trees", [
     D.P{"Both are point-free languages over binary trees with one leaf, made so that a program's time and space are bounded before it runs. Their cores share six forms and differ in two things: how a program branches, and how it repeats."},
-    D.P{"This is the short deck: ten slides. The cores and the one real difference between them, with the two translations that carry programs across (G and F(w)), then what newlang changed in five days (it is at 6f9d830 now), the same three programs run in all five implementations, their bounds, newtel (a language built from laws alone), and what follows. The long deck of 2026-12-16 to 18 is `deck/` at 19265c6."},
+    D.P{"This is the short deck: twelve slides. The cores and the one real difference between them, with the two translations that carry programs across (G and F(w)), then what newlang changed in five days (it is at 6f9d830 now), the same three programs run in all five implementations, their bounds, and the bound across four iterations, where each is stronger and where it lacks; newtel (a language built from laws alone), dependent types in newlang beside Bend and Agda, and what follows. The long deck of 2026-12-16 to 18 is `deck/` at 19265c6."},
     D.Cards{[
       D.Card{"6", "forms the two cores share: identity, the leaf, pairing, two projections, composition", D.KMeasured{}, src.both()},
       D.Card{"31", "laws about the two translations, level by level up to adjunction, each proved in Bend", D.KProved{}, src.law("all 31")},
@@ -91,6 +91,7 @@ def s.upstream() -> D.Slide:
       ["native code", "the self-hosted compiler emits x86-64 too (`compile --compiler`), and repeated loop bodies become shared functions"],
       ["running", "`newlang run` is for interactive terminal programs (a tic-tac-toe); raw values in and out are `newlang stream`; `Raw` became `Fix List`"],
       ["a bound from sizes alone", "`build --proof-opt --all-inputs` proves a formula in the boundary's size L and its digit count D, where it can (spec 14.7 had only reserved it)"],
+      ["a bound proved at start", "`stream` with `--max-time` or `--budget` proves a time bound before the run and skips the predictor where it can (ec3c718): counter's, in microseconds"],
       ["termination", "proved through folds, callbacks and nested loops"],
       ["the prelude", "ordered maps, sets, queues, arrays, bytes and dependency graphs"]],
       src.up("README.md, docs/, the log e676e31..6f9d830")},
@@ -157,10 +158,76 @@ def s.bound() -> D.Slide:
       ["sumlist: 1 000 numbers", "2.7 hours", "none in 60 s", "none", "100 028 / 80 008", "0.082", "14 013, 4 015"]],
       src.run("bounds.tsv and ahead.tsv, 6 of 17 steps; measured is `nl measure` under the same model; promised is T.time * 100 ns + 5 ms")},
     D.Claim{D.KMeasured{}, "newlang's predictor is close: the measured time is 80% to 98% of its bound in all 28 rows where both were had. Under the digits model it takes 18 to 82 ms to compute, and 0.50 s for 10 000 numbers. Under the reference model, on the rows that took over a second at e676e31, it is now 3.4 to 4.1 times faster (counter at 10 000: 0.30 s, against 1.03; gcd of 121393 and 75025: 9.0 s, against 37; counter at a million answers in 28 s, where it gave none in 60), and still past 60 s on the largest inputs.", src.run("bounds.tsv; e676e31's from that file at 6760aef, whose bound times were measured correctly (the bound reads its boundary from its arguments)")},
-    D.Claim{D.KMeasured{}, "newlang's new size formula gives a bound where its predictor gives none: counter's time <= 57 + 17D + 30L + 6LD is 3 600 001 022 at ten million (L = 20 000 003, D = 25), 3.5 times the measured 1 032 891 441, and 2 400 672 at ten thousand, 3.8 times. It costs nothing to evaluate. gcd and sumlist get no formula.", src.up("`newlang build --proof-opt --all-inputs`, the formula as printed; its values worked out by hand from L = 2(|state| + |input|) + 3 and D its binary digits")},
+    D.Claim{D.KMeasured{}, "newlang's new certificate gives a bound where its predictor gives none: given a `--max-time`, `stream` proves counter's time before the run, in 13 to 21 microseconds, and skips the predictor. It is 1 180 000 348 at ten million, 1.14 times the measured 1 032 891 441, and 780 218 at ten thousand, 1.23 times; 1.14 to 1.55 times on all seven. gcd and sumlist get none and fall back to the predictor.", src.run("certified.tsv (`certified.zsh`: `newlang stream --max-time 4000000000 --measure`, its `certified time` and `selection` lines)")},
+    D.Claim{D.KDecided{}, "A correction. This slide said the `--all-inputs` formula, time <= 57 + 17D + 30L + 6LD, is 3.5 times the run at ten million. That put L = 2n + 3 into it by hand; L counts the boundary's logical nodes, not n. The numbers above are newlang's own certificate.", src.up("docs/optimization.md, Certifying all inputs and Skipping prediction with a time bound")},
     D.Claim{D.KMeasured{}, "telomare-laws' bound is cheap and loose: 4 ms to 0.47 s to know, the time to read the input, and 2.7 to 4.2 hours promised for runs of 3 ms to 1.8 s, since the loops are written `^ 32` and the bound counts every turn the text allows. Written `^ 13`, the counter's counted run goes through 33% to 73% of the bounded steps.", src.run("ahead.tsv, bounds.tsv, counted.tsv")},
     D.Claim{D.KMeasured{}, "newtel's bound comes with the session in 3 to 21 ms. Against the counted run (its judge, on its own versions of the programs) it is exact or within 6% in steps on counter, gcd and sumlist, and far only where a loop's turns come from what an inner loop computes: 35 to 558 418 times on gcd with a remainder loop.", src.meta("impl/MEASURED.md, M3; the bounds here are `impl/bin/newtel impl/examples/P.nt --bound`, run on 2026-12-22")},
     D.Note{"`nl` computes the same bounds as newlang in every row where both answered, and more slowly: 1.7 times at the smallest inputs, hundreds of times at the largest (gcd of 1346269 and 832040 under digits: 20 s against 0.039). It does not have the predictor's two native shortcuts."}]}
+
+# The bound, iteration by iteration
+# ----------------------------------
+
+def k.used() -> List<&2, D.Mark>:
+  [D.Mark{D.HWin{}, "what the run used"}, D.Mark{D.HOpen{}, "bounded, and not used"}]
+
+def sh.used(+what: String, +used: U32, +bound: U32) -> D.Share:
+  D.Share{what, [D.Part{D.HWin{}, used}, D.Part{D.HOpen{}, U32.sub(bound, used)}]}
+
+def s.iter() -> D.Slide:
+  D.Slide{"the bound, again", "Four iterations of a bound: where each is stronger, where it lacks", [
+    D.P{"In the order they were made: telomare-laws' formula (`T.time`, `T.space`); newlang's predictor at e676e31, a second program run on the input; newtel's bound on shapes, built from laws on 2026-12-18; and newlang at 6f9d830 (2026-12-21), which kept the predictor and added a certificate proved at start. Each fixed something the one before lacked, and each still lacks something."},
+    D.Anim{"bounds", 4n, 2n,
+      [D.Band{0n, 1n, "telomare-laws", D.ZDev{}}, D.Band{1n, 1n, "newlang e676e31", D.ZStage{}}, D.Band{2n, 1n, "newtel", D.ZProd{}}, D.Band{3n, 1n, "newlang 6f9d830", D.ZStage{}}],
+      [D.Stop{0n, 0n, "T.time, T.space", "the text and the input's size", D.ZDev{}},
+       D.Stop{0n, 1n, "hours promised", "for runs of 3 ms to 1.8 s", D.ZGate{}},
+       D.Stop{1n, 0n, "the predictor", "a cost program, run on the input", D.ZStage{}},
+       D.Stop{1n, 1n, "1 to 37 s to know", "none in 60 s on the largest", D.ZGate{}},
+       D.Stop{2n, 0n, "--bound", "the step run on shapes", D.ZProd{}},
+       D.Stop{2n, 1n, "gcd-mod", "35 to 558 418 times", D.ZGate{}},
+       D.Stop{3n, 0n, "the certificate", "proved at start, microseconds", D.ZStage{}},
+       D.Stop{3n, 1n, "gcd, sumlist", "no certificate, no formula", D.ZGate{}}],
+      [D.Hop{0n, 1n, "^ 32", "telomare-laws: the bound is a formula of the program's text and the input's size, with physical constants (100 ns a step, 32 bytes a cell). It holds for every input of a size and costs only reading the input, but it counts every turn the text allows: 2.7 to 4.2 hours promised for runs of 3 ms to 1.8 s.", D.Refused{}},
+       D.Hop{0n, 2n, "tighter", "newlang e676e31 counts the turns the input asks for, not the ones the text allows: the predictor, a cost program, runs on the input itself, and the run uses 80% to 98% of its bound.", D.Lands{}},
+       D.Hop{2n, 3n, "slow", "But under the reference model the predictor costs about what the run costs: 1.0 s to bound adding ten thousand, 37 s for gcd at 25, and none in 60 s for adding a million, gcd at 30, or lists of 100. Its units are a model's, with no constants stated.", D.Refused{}},
+       D.Hop{2n, 4n, "shapes", "newtel runs the step on its datum's shapes, so no loop is left: the bound comes with the session in 3 to 21 ms, exact or within 6% of the counted run on counter, gcd and sumlist, and it is proved to hold (`time`, `space`) and to be ahead of the run (`ahead`).", D.Lands{}},
+       D.Hop{4n, 5n, "nested", "Where a loop's turns come from what an inner loop computes, the shapes do not know them: gcd with a remainder loop is bounded 35 to 558 418 times too high. And 16 threads against one fall short of 8 times (M6).", D.Refused{}},
+       D.Hop{4n, 6n, "certified", "Three days after newtel, newlang 6f9d830 keeps the predictor, 3.4 to 4.1 times faster on its slow rows, and adds a certificate: given a `--max-time`, it proves counter's bound before the run in 13 to 21 microseconds, 1.14 to 1.55 times the run, at every size up to ten million.", D.Lands{}},
+       D.Hop{6n, 7n, "inconclusive", "For gcd and sumlist neither the certificate nor `--all-inputs` finds a bound (`unbounded loop in cost program`), so they fall back to the predictor, still past 60 s on the largest inputs. These are the two newtel bounds within 6%.", D.Refused{}}],
+      src.run("bounds.tsv, ahead.tsv, counted.tsv, certified.tsv; newtel's impl/MEASURED.md (M3, M6) at e699ac5")},
+    D.Shares{k.used(), [
+      sh.used("telomare-laws, counter `^ 32`, add 10 000: ms run against ms promised", 5, 10307930),
+      sh.used("telomare-laws, counter `^ 13`, add 8 000: steps counted against bounded", 161555, 220712),
+      sh.used("newlang e676e31 and 6f9d830, the predictor, add 10 000", 634649, 687337),
+      sh.used("newlang 6f9d830, the certificate, add 10 000", 634649, 780218),
+      sh.used("newlang 6f9d830, the certificate, add 10 000 000 (the predictor: none in 60 s)", 1032891441, 1180000348),
+      sh.used("newtel, add 10 000 (its judge)", 5, 5),
+      sh.used("newlang, the predictor, gcd of 10946 and 6765", 2070112, 2382105),
+      sh.used("newtel, gcd at 25 (its judge)", 321, 333),
+      sh.used("newlang, the predictor, sumlist of 10", 1388855, 1665628),
+      sh.used("newtel, sumlist of 1 000 (its judge)", 14013, 14013),
+      sh.used("newtel, gcd with a remainder loop at 20 (its judge)", 605, 2692561)],
+      src.run("how much of each bound a run used, in that bound's own units (ms, steps, model time): bounds.tsv, counted.tsv, certified.tsv, and newtel's impl/MEASURED.md, the rows table")},
+    D.Ratios{"6f9d830 faster", "6f9d830 slower", [
+      D.Ratio{"counter, add 1 000, reference", 231},
+      D.Ratio{"counter, add 10 000, reference", 342},
+      D.Ratio{"counter, add 100 000, reference", 366},
+      D.Ratio{"gcd at 20, reference", 387},
+      D.Ratio{"gcd at 25, reference", 412},
+      D.Ratio{"sumlist of 10, reference", 349},
+      D.Ratio{"sumlist of 1 000, digits", 312},
+      D.Ratio{"sumlist of 10 000, digits", 460},
+      D.Ratio{"gcd at 30, digits", 109},
+      D.Ratio{"gcd at 10, digits", 93},
+      D.Ratio{"counter, add 10, digits", 77},
+      D.Ratio{"counter, add 10 000 000, digits", 74},
+      D.Ratio{"counter, add 10 000: e676e31's predictor (1.03 s) against 6f9d830's whole session with its certificate (0.017 s)", 6076}],
+      src.run("the time to know the bound, e676e31 over 6f9d830, from bounds.tsv at 6760aef and now (the same bounds, digit for digit); the last row against certified.zsh's session, timed three times")},
+    D.Facts{[
+      D.Fact{D.KMeasured{}, "Stronger at 6f9d830: counter's bound is proved before the run, at every size, in microseconds, and is 1.14 to 1.55 times the run; at e676e31 it took a second run of up to 10 s, and none came within 60 s past 100 000.", src.run("certified.tsv, bounds.tsv")},
+      D.Fact{D.KMeasured{}, "Stronger at 6f9d830: the predictor's slow rows are 2.3 to 4.6 times faster, and adding a million now answers (28 s).", src.run("bounds.tsv, both iterations")},
+      D.Fact{D.KMeasured{}, "Lacking at 6f9d830: the predictor's bounds are the same numbers as at e676e31, none tighter; its cheap rows (digits model, small inputs) are 1.07 to 1.35 times slower (counter's 14 ms became 18 ms); and gcd and sumlist have no certificate or formula, so for them nothing is known without a second run.", src.run("bounds.tsv, certified.tsv")},
+      D.Fact{D.KMeasured{}, "Where newtel is still ahead: gcd and sumlist bounded within 6% in 3 to 21 ms, physical constants stated and held (M7). Where it lacks: nested loops (gcd-mod), and its bound counts steps of its own core, not newlang's model.", src.meta("impl/MEASURED.md, M3, M4, M7")},
+      D.Fact{D.KOpen{}, "What none has: a bound that is tight, cheap and for all inputs at once on gcd. telomare-laws' is for all inputs and loose; newlang's predictor is tight and needs the input; newtel's is tight on shapes and loose on nested loops.", src.run("the rows above")}]}]}
 
 def s.meta() -> D.Slide:
   D.Slide{"from its laws", "A fourth: newtel, built from its laws alone", [
@@ -209,24 +276,64 @@ def s.mast() -> D.Slide:
     D.Note{"The two types are shown in newtel's order; `nl`'s lists the same forms in another. The data is the same in all four: one atom and one pair, and the number n is the atom under n pairs."}]}
 
 
-def s.take() -> D.Slide:
-  D.Slide{"what follows", "What newlang could take from this work, and dependent types", [
+def src.three(+what: String) -> String:
+  "dependent/ on this branch: probe/*.surface (`newlang check`, newlang 6f9d830), bend/ and bend/probe/ (Bend 2.0.39; the check `dependent-proofs`), agda/ and agda/probe/ (Agda 2.8.0.2; the check `dependent-agda`): " ++ what ++ "; olimpo, 2026-12-22"
+
+def k.has() -> List<&2, D.Mark>:
+  [D.Mark{D.HWin{}, "has it"}, D.Mark{D.HEven{}, "in part"}, D.Mark{D.HLose{}, "lacks it"}]
+
+def sh.has(+who: String, +yes: U32, +part: U32, +no: U32) -> D.Share:
+  D.Share{who, [D.Part{D.HWin{}, yes}, D.Part{D.HEven{}, part}, D.Part{D.HLose{}, no}]}
+
+def s.dep() -> D.Slide:
+  D.Slide{"dependent types", "Dependent types: newlang, Bend and Agda", [
+    D.P{"The same things asked of all three: length-indexed lists (`probe/Vec.surface`, again in Bend and in Agda), the three laws of newlang's prelude its prover gives up on, and small probes of what each checker refuses. Every yes and no below that a file can show is a file, run by a check of the root flake; the rest is from each one's documentation."},
+    D.Tbl{["", "newlang 6f9d830", "Bend 2.0.39", "Agda 2.8.0.2"], [
+      ["a result that depends on an argument's value", "in part: in a contract, `rep n x ensures \\r -> length r == n`; the type says `Nat -> a -> List a`", "yes: `@x:A -> B`, and a type is a term", "yes: `(x : A) -> B x`"],
+      ["the length in the type, `Vec n a`", "no: the length lives beside the type", "yes: `Vec(A, n)`, a type computed from n (its guide shows no inductive families)", "yes: an inductive family, `Vec A n`"],
+      ["a wrong length refused before the run (`vhead (rep n x)`, unequal zips)", "yes: cannot prove the precondition", "yes: Sigma expected, Vec observed", "yes: `n != suc n`"],
+      ["a law about any type: `append` is associative", "no: `===` needs one abstract interface parameter", "yes: `{a == b : T}`", "yes: an equality type (written in the file, 3 lines)"],
+      ["a proof finished by hand, by induction", "no: a bounded prover, and no way past it", "yes: a def of the law's name; the recursive call is the hypothesis", "yes: the same, `cong suc (map-length f xs)`"],
+      ["proving with no help", "yes: `Vec.surface`, `length (reverse xs)` and `length (take n xs)` need no proof", "in part: only what computes (`{==}`)", "in part: only what computes (`refl`)"],
+      ["every function ends", "yes: a loop that never shrinks is refused (spec 11.2)", "yes: one decreasing self-call; mutual recursion refused; `@unsafe` opts out", "yes: mutual recursion accepted; `--safe` allows no way out"],
+      ["a consistent theory of types", "no types as terms, so none needed", "in part: `Type : Type` and a non-positive type are accepted; sound by a wall between live and dead code, proved in Lean", "yes: `Set : Set` and a non-positive type are refused"],
+      ["arguments erased before the run", "yes: every type and contract, before Core", "yes: `-x`, and using one at run time is refused", "yes: `@0` with `--erasure`, the same"],
+      ["values used at most once", "no", "yes: the default; `(x, x)` of a plain x is refused, `+x` asks for copies", "no: `@1` is an unknown attribute, ignored"],
+      ["a small kernel to trust", "no: the prover in the compiler", "yes: `--verdict` checks again with BendTT, whose kernel has a proof in Lean", "no: the whole checker"],
+      ["a bound on cost before the run", "yes: every step predicted; counter's certified", "no", "no"]],
+      src.three("probe/Loop, Twice; bend/Vec.bend and Bad, Bad2; bend/probe/TypeInType, Positivity, Affine, Erased, Mutual, NonTerm; agda/Laws.agda and bad, bad2, sumw; agda/probe/Linear, Mutual, TypeInType, Positivity, Erased, NonTerm. Bend's kernel: its guide; Agda's checker: its documentation")},
+    D.Shares{k.has(), [
+      sh.has("newlang 6f9d830", 5, 1, 6),
+      sh.has("Bend 2.0.39", 9, 2, 1),
+      sh.has("Agda 2.8.0.2", 8, 1, 3)],
+      src.three("the twelve rows of the table above, counted; newlang's 'no types as terms' counted as lacking")},
+    D.Pre{"-- newlang (probe/L_mapLen.surface): the law, and no way to prove it\nlaw mapLen f xs = length (map f xs) == length xs\n--   cannot prove: the postcondition of @L_mapLen.@law.mapLen must hold\n\n# Bend (bend/LAWS.bend, PROOF.bend): the law is a type, the proof a def of it\nlaw map_length:\n  for ~f: Nat -> Nat\n  for xs: List<Nat>\n  {P.len(~Nat, P.map(~Nat, ~Nat, ~f, xs)) == P.len(~Nat, xs) : Nat}\n\ndef Laws.map_length(f, xs):\n  match xs:\n    case Nil{}:\n      {==}\n    case h <> t:\n      ih = Laws.map_length(~f, t)\n      Equal.cong(Nat, Nat, n => 1n+n, P.len(~Nat, P.map(~Nat, ~Nat, ~f, t)), P.len(~Nat, t), ih)\n\n-- Agda (agda/Laws.agda)\nmap-length : {A B : Set} (f : A -> B) (xs : List A) -> length (map f xs) == length xs\nmap-length f []        = refl\nmap-length f (x :: xs) = cong suc (map-length f xs)"},
+    D.Morph{"proof", M.m.proof(), src.dep("bend/PROOF.bend, Laws.map_length; each goal as `bend --check-only` prints it with `?name` in that line's place")},
+    D.Tbl{["law (true)", "newlang 6f9d830", "Bend 2.0.39", "Agda 2.8.0.2"], [
+      ["`length (map f xs) == length xs`", "cannot prove", "`map_length`: 7 lines", "`map-length`: 3 lines"],
+      ["`sum (append xs ys) == sum xs + sum ys`", "cannot prove", "`sum_append`, with 4 lemmas", "`sum-append`, with 4 lemmas"],
+      ["`append (append xs ys) zs === append xs (append ys zs)`", "cannot state", "`append_assoc`: 7 lines", "`append-assoc`: 4 lines"],
+      ["a wrong version of each (`sum xs + sum xs`, and so on)", "", "refused, all three", "refused (`sum xs + sum xs`)"]],
+      src.three("probe/L_mapLen, L_sumApp, L_appAssoc.surface; bend/PROOF.bend `--verdict`: ALL PROOFS CHECK; agda/Laws.agda: checked; Agda's wrong version in its check, Bend's three run by hand (dependent/README.md)")},
+    D.Facts{[
+      D.Fact{D.KTested{}, "Bend and Agda prove all three laws that newlang 6f9d830 cannot, about the same definitions (sum a left fold from 0, as newlang's prelude has it), and refuse the same wrong uses of `Vec` that newlang refuses. Agda's proofs are shorter: it infers the two sides of an equation that Bend's `Equal.cong` and `Equal.trans` take as arguments.", src.three("the checks `dependent-proofs` and `dependent-agda`")},
+      D.Fact{D.KTested{}, "Where Bend is ahead of Agda: values are used at most once unless marked, and a second kernel, with a proof in Lean, checks every proof again. Where Agda is ahead: inductive families (Bend's guide shows none), a hierarchy of universes and a positivity check, and mutual recursion.", src.three("bend/probe and agda/probe")},
+      D.Fact{D.KMeasured{}, "Where newlang is ahead of both: it proves the easy laws by itself, with no proof written, and it bounds every step's cost before the run, which neither Bend nor Agda states at all.", src.three("probe/Vec, L_revLen, L_takeLen.surface")}]},
     D.Ul{[
-      "Bounds from shapes, where `--all-inputs` gives up: newtel bounds a step without running it, by running it on its datum's shapes. That is proved to hold (`time`, `space`), to cost no more steps than the bound's text is long (`ahead`), and to be exact on terms with no loop. On gcd and sumlist its bound is the counted run to within 6% in steps (its judge, 2026-12-18); newlang 6f9d830 finds no size formula for either.",
+      "What newlang could take, smallest first (dependent/README.md): (A) proofs as total functions in the surface language, as Bend's are: a law gets a recursive body, which its termination checker already validates as an induction and its prover checks case by case, erased before Core. Recommended first.",
+      "(B) indices in signatures as sugar over contracts: `type Vec n a = { xs : List a | length xs == n }`, elaborated to the `ensures` newlang already proves. (C) full dependent types as Agda has them: types as terms, an equality type, universes, bidirectional checking in both of its compilers; not recommended now.",
+      "Where it would pay most is cost: a bound in a function's type (`time <= 5 * length xs + 3`), checked by the certifier newlang already has, with a hand proof where it is inconclusive. Neither Bend nor Agda has that to copy. Not tried."]}]}
+
+def s.take() -> D.Slide:
+  D.Slide{"what follows", "What newlang could take from this work", [
+    D.Ul{[
+      "Bounds from shapes, where its certificate and `--all-inputs` give up: newtel bounds a step without running it, by running it on its datum's shapes. That is proved to hold (`time`, `space`), to cost no more steps than the bound's text is long (`ahead`), and to be exact on terms with no loop. On gcd and sumlist its bound is the counted run to within 6% in steps (its judge, 2026-12-18); newlang 6f9d830 finds no size formula for either.",
       "A second implementation, checked against the first: `nl`, newlang's core and cost machine in Bend, still agrees with 6f9d830 on all 40 runs, and 18 laws about it are proved. newlang's own Bend proofs are about a model, and its README says the link to the Haskell code is a finite test; `nl` is executable Bend that could be proved equal to that model.",
       "Physical constants: telomare-laws states them (100 ns a step, 32 bytes a cell), and newtel's judge held every run to them (M7). newlang's spec asks a backend that claims physical conformance to publish such constants (15.1); its notes say none does yet.",
       "The translations: in bend-squares, a newlang program with its fuel stated and telomare-laws' floor are an adjoint equivalence, proved (31 laws). That is a ready theorem for newlang's proofs/bend, which already uses telomare-laws' names `Drop`, `Both` and `Then` and its pinned Bend 2.0.39.",
+      "Proofs by hand when its prover gives up (slide 11): Bend's way, a law proved by a total function, fits newlang best.",
       "A bench lesson: give each timed run its own input. Ours did not, and two of its columns were wrong for five days (slide 6)."]},
-    D.P{"Dependent types. newlang already has the refinement half: `requires` and `ensures` carry a value index from call to call, so length-indexed lists work today with the index in contracts (`dependent/probe/Vec.surface` is accepted, and both wrong uses are refused). What it lacks is a way to finish a proof by hand when its bounded prover stops. Three true laws of its own prelude show where that happens; they are proved by induction in Bend:"},
-    D.Tbl{["law (true)", "newlang 6f9d830", "proved by hand in Bend"], [
-      ["`length (map f xs) == length xs`", "cannot prove", "`map_length`: 6 lines"],
-      ["`sum (append xs ys) == sum xs + sum ys`", "cannot prove", "`sum_append`, with 4 lemmas"],
-      ["`append (append xs ys) zs === append xs (append ys zs)`", "cannot state: `===` needs an interface parameter", "`append_assoc`: 7 lines"]],
-      src.dep("probe/L_mapLen, L_sumApp, L_appAssoc.surface (`newlang check`); bend/PROOF.bend, `--verdict`: ALL PROOFS CHECK, and SOME PROOFS FAIL on each of three wrong laws; the check `dependent-proofs` of the root flake")},
     D.Facts{[
-      D.Fact{D.KDecided{}, "Recommended first: proofs as total functions in the surface language (refinement reflection). A law gets a recursive body whose recursion the termination checker already validates as an induction, and whose cases the existing prover checks. Proofs are erased before Core, so no cost program changes.", src.dep("Four ways to go further, A")},
-      D.Fact{D.KDecided{}, "Then indices in signatures as sugar over contracts: `type Vec n a = { xs : List a | length xs == n }` and `rep :: (n : Nat) -> a -> Vec n a`, elaborated to the `ensures` that newlang already proves. Full dependent types (types as terms, Π and Σ, an equality type) would replace its inferred types with bidirectional checking, in the Haskell compiler and the self-hosted one; not recommended now.", src.dep("B and C")},
-      D.Fact{D.KOpen{}, "Where it would pay most is cost: a bound in a function's type (`time <= 5 * length xs + 3`), checked by the certifier `--all-inputs` already has, with a hand proof where it is inconclusive. Not tried.", src.dep("Where cost comes in")},
       D.Fact{D.KProved{}, "The floor embeds in newlang exactly, and is newlang with its fuel said: an adjoint equivalence. newlang itself has no translation back that is G's adjoint on either side.", src.law("sq.G, adj.FG.l, adj.FG.r, adj.GF.l, adj.GF.r, unit.inv, counit.inv, no.unit, no.counit")},
       D.Fact{D.KOpen{}, "All of that is about meaning. Neither side's cost laws are in it: nothing proved says what G or F(w) do to a program's bound.", "bend-functor examples/newtel/LAWS.bend at 269e6b5 states no cost law"}]},
     D.Links{[
@@ -238,4 +345,4 @@ def s.take() -> D.Slide:
       D.Link{"bend-deck", "https://github.com/hhefesto/bend-deck"}]}]}
 
 def deck() -> List<&2, D.Slide>:
-  [s.title(), s.cores(), s.turns(), s.ladder(), s.upstream(), s.run(), s.bound(), s.meta(), s.mast(), s.take()]
+  [s.title(), s.cores(), s.turns(), s.ladder(), s.upstream(), s.run(), s.bound(), s.iter(), s.meta(), s.mast(), s.dep(), s.take()]

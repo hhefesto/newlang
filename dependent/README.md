@@ -77,6 +77,41 @@ versions of the laws (`sum xs + sum xs`, `1 + length xs`, `ys` and `zs`
 swapped) gives `SOME PROOFS FAIL`. Writing a proof when automation stops
 is the main thing dependent types add.
 
+## Beside Bend and Agda
+
+The same things, asked of Bend 2.0.39 (`bend/`) and Agda 2.8.0.2
+(`agda/`, no library, `--safe`). Two checks of the root flake run them:
+`dependent-proofs` (Bend) and `dependent-agda` (Agda).
+
+- **Vec with the index in the type.** `bend/Vec.bend` writes
+  `Vec(A, n)` as a type computed from n (n pairs ending in `Unit`): a
+  type is a term in Bend, and its guide shows no inductive families.
+  `agda/Laws.agda` writes it as an inductive family `Vec A n`. Both
+  accept `rep`, `vhead`, `zipSame` and `firstOf n x = vhead (rep (n +
+  1) x)`, and both refuse the two wrong uses of `Bad.surface` and
+  `Bad2.surface` (the checks build them by appending to a copy).
+  In Agda, `zipLen` holds by `refl`: the length is in the type.
+- **The three laws.** `agda/Laws.agda` proves `map-length`,
+  `sum-append` (sum a left fold from 0, with the same two lemmas as
+  Bend's, `go-append` and `go-shift`) and `append-assoc`, and refuses a
+  wrong `sum xs + sum xs`.
+- **What each checker refuses** (`probe/`, `bend/probe/`,
+  `agda/probe/`):
+
+| probe | newlang | Bend | Agda |
+|---|---|---|---|
+| a loop that never shrinks (`Loop`, `NonTerm`) | refused | refused | refused |
+| mutual recursion (`Mutual`) | | refused | accepted |
+| `Type : Type`, `Set : Set` (`TypeInType`) | | accepted | refused |
+| a non-positive type (`Positivity`) | | accepted | refused |
+| an erased argument used at run time (`Erased`) | | refused | refused (`--erasure`) |
+| a value used twice (`Twice`, `Affine`, `Linear`) | accepted | refused | accepted: `@1` is an unknown attribute, ignored |
+
+Bend's `Type : Type` and missing positivity check are by design: its
+guide says live code and dead code (types, erased arguments,
+equations) are checked apart, and BendTT's kernel, which `--verdict`
+runs, has a proof in Lean that no accepted def has type `Empty`.
+
 ## Four ways to go further, smallest first
 
 **A. Proofs as total functions, in the surface language** (refinement
@@ -166,3 +201,5 @@ most:
     for f in probe/*.surface; do newlang check $f; done
     # newlang's proof tools: nix build .#proof-tools (from the repository root)
     cd bend && bend PROOF.bend --verdict    # ALL PROOFS CHECK
+    cd agda && agda Laws.agda               # Agda 2.8.0.2
+    nix build .#checks.x86_64-linux.dependent-proofs .#checks.x86_64-linux.dependent-agda

@@ -10,7 +10,8 @@ def Laws.map_length(f, xs):
     case Nil{}:
       {==}
     case h <> t:
-      Equal.cong(Nat, Nat, n => 1n+n, P.len(~Nat, P.map(~Nat, ~Nat, ~f, t)), P.len(~Nat, t), Laws.map_length(~f, t))
+      ih = Laws.map_length(~f, t)
+      Equal.cong(Nat, Nat, n => 1n+n, P.len(~Nat, P.map(~Nat, ~Nat, ~f, t)), P.len(~Nat, t), ih)
 
 def Laws.append_assoc(xs, ys, zs):
   match xs:

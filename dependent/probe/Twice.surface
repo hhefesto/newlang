@@ -1,0 +1,2 @@
+twice :: Nat -> (Nat, Nat)
+twice x = (x, x)

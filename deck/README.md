@@ -1,13 +1,15 @@
 # newlang and telomare-laws, compared
 
-A bend-frp deck of 10 slides, on [bend-deck](https://github.com/hhefesto/bend-deck),
+A bend-frp deck of 12 slides, on [bend-deck](https://github.com/hhefesto/bend-deck),
 that sets [newlang](https://github.com/sfultong/newlang) beside
 telomare-laws: the two cores and the one real difference between them,
 the translations between them, what newlang changed from e676e31 to
 6f9d830, the same three programs run in five implementations (telomare-laws,
 newlang's interpreter, arena and native code, `nl` and newtel) with their
-speed and their bounds, newtel (a language built from laws alone), and
-what newlang could take from this work, dependent types included. Every
+speed and their bounds, the bound across four iterations (where each is
+stronger and where it lacks), newtel (a language built from laws
+alone), dependent types in newlang beside Bend and Agda, and what
+newlang could take from this work. Every
 claim on a slide says what kind it is (proved, measured, tested, decided,
 open) and where it comes from. `nix build .#claims` lists them.
 
@@ -30,7 +32,8 @@ sfultong/newlang. Since 2026-12-22 the branch is newlang's master at
 - `dependent/`: the exploration of dependent types.
 
 The root `flake.nix` and `flake.lock` are extended with their packages
-and checks (`nl-proofs`, `nl-parity`, `tel-parity`, `dependent-proofs`).
+and checks (`nl-proofs`, `nl-parity`, `tel-parity`, `dependent-proofs`,
+`dependent-agda`).
 The commands below are run in `deck/`.
 
     nix build .#www      # the site (static files)
@@ -47,10 +50,12 @@ The commands below are run in `deck/`.
 | 4 | how the languages sit: G lands, F(w) is turned back, fuelled newlang and the floor are equivalent | bend-functor's laws, named on the slide |
 | 5 | what newlang changed, e676e31 to 6f9d830 | its log and docs; `--all-inputs` and `compile` run on the three programs |
 | 6 | speed, seven runners | `../compare/speed.tsv`, 2026-12-22 |
-| 7 | the bound in each | `../compare/bounds.tsv`, `ahead.tsv`, `counted.tsv`, 2026-12-22; newtel's closeness from its `impl/MEASURED.md` |
-| 8 | how newtel was made: a diagram | written by hand from the branch newtel-laws |
-| 9 | newtel's core beside the others | the four languages' sources |
-| 10 | what newlang could take from this work; dependent types | `../dependent/README.md` |
+| 7 | the bound in each | `../compare/bounds.tsv`, `ahead.tsv`, `counted.tsv`, `certified.tsv`, 2026-12-22; newtel's closeness from its `impl/MEASURED.md` |
+| 8 | the bound across four iterations (telomare-laws, newlang e676e31, newtel, newlang 6f9d830): a diagram (`bounds`), how much of each bound a run uses, and 6f9d830's time to know a bound against e676e31's | the same tables; the diagram is written by hand from them |
+| 9 | how newtel was made: a diagram | written by hand from the branch newtel-laws |
+| 10 | newtel's core beside the others | the four languages' sources |
+| 11 | dependent types in newlang, Bend and Agda: twelve capabilities, a proof line by line (`proof`), the three laws newlang refuses | `../dependent/` and its two checks; the proof's goals copied from the checker |
+| 12 | what newlang could take from this work | `../dependent/README.md`, the slides before |
 
 `LAWS.bend` has 19 laws, each proved by computing (`PROOF.bend`; `bend
 PROOF.bend --verdict` prints ALL PROOFS CHECK):
@@ -64,9 +69,12 @@ PROOF.bend --verdict` prints ALL PROOFS CHECK):
 
 The laws are about the terms shown, not about every term. That every
 step of the stepper keeps G's answer, for all programs, is not proved.
-The animations are computed from bend-squares' translations
+The rewrites but one are computed from bend-squares' translations
 (`bend-functor/examples/newtel`, at 269e6b5), a layer at a time, and
-drawn by bend-deck's `Morph` (9dc1401).
+drawn by bend-deck's `Morph` (9dc1401). The one that is not, `proof`
+(slide 11), shows `../dependent/bend/PROOF.bend`'s lines with the goals
+its checker prints for each, copied. The diagrams (`ladder`, `bounds`,
+`meta`) are written by hand from the laws and tables they cite.
 
 ## Numbers, and a correction
 

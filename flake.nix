@@ -45,7 +45,14 @@
           ./experiments/PredictionCases.hs
         ];
       };
-      newlangFor = pkgs: pkgs.haskellPackages.callCabal2nix "newlang" src { };
+      # cli-test runs `newlang` from PATH (build-tool-depends newlang:newlang),
+      # which callCabal2nix cannot supply for the package itself: put the
+      # executable just built on PATH before the test suites run.
+      newlangFor = pkgs: pkgs.haskell.lib.overrideCabal
+        (pkgs.haskellPackages.callCabal2nix "newlang" src { })
+        (old: { preCheck = (old.preCheck or "") + ''
+          export PATH=$PWD/dist/build/newlang:$PATH
+        ''; });
       # Keep Bend's own locked nixpkgs for the Lean kernel toolchain.
       proofSystem = "x86_64-linux";
       proofPkgs = bend.inputs.nixpkgs.legacyPackages.${proofSystem};
@@ -159,6 +166,63 @@
         cd d
         bend PROOF.bend --verdict 2>&1 | tee $out
         grep -qx 'ALL PROOFS CHECK' $out
+        # Vec.bend: the index in the type; the two wrong uses of
+        # probe/Bad.surface and Bad2.surface must be refused
+        bend Vec.bend --check-only > Vec.out 2>&1
+        cat Vec.out >> $out
+        grep -qx 'ALL PROOFS CHECK' Vec.out
+        cp Vec.bend Bad.bend; cp Vec.bend Bad2.bend
+        printf '\ndef badFirst(n: Nat, +x: Nat) -> Nat:\n  vhead(Nat, n, rep(Nat, n, x))\n' >> Bad.bend
+        printf '\ndef badZip(n: Nat, +x: Nat, +y: Nat) -> Vec(Nat & Nat, n):\n  zipSame(Nat, Nat, n, rep(Nat, n, x), rep(Nat, 1n+n, y))\n' >> Bad2.bend
+        for b in Bad Bad2; do
+          bend $b.bend --check-only > $b.out 2>&1 || true
+          grep -qx 'SOME PROOFS FAIL' $b.out
+          echo "$b.bend refused" >> $out
+        done
+        # probe/: what Bend's checker accepts and refuses (README.md)
+        for b in TypeInType Positivity; do
+          bend probe/$b.bend --check-only > $b.out 2>&1
+          grep -qx 'ALL PROOFS CHECK' $b.out
+          echo "probe/$b.bend accepted" >> $out
+        done
+        for b in Affine Erased Mutual NonTerm; do
+          bend probe/$b.bend --check-only > $b.out 2>&1 || true
+          grep -qx 'SOME PROOFS FAIL' $b.out
+          echo "probe/$b.bend refused" >> $out
+        done
+      '';
+      # dependent/agda: the same three laws and Vec, in Agda (--safe, no
+      # library); the two wrong uses of Vec and a wrong sum law refused
+      dependentAgda = proofPkgs.runCommand "newlang-dependent-agda" {
+        nativeBuildInputs = [ nixpkgs.legacyPackages.${proofSystem}.agda ];
+      } ''
+        export HOME=$TMPDIR LC_ALL=C.UTF-8
+        agda --version > $out
+        cp ${./dependent/agda/Laws.agda} Laws.agda
+        chmod u+w Laws.agda
+        agda Laws.agda 2>&1 | tee -a $out
+        for b in bad bad2 sumw; do
+          mkdir $b; cp Laws.agda $b/
+        done
+        printf '\nbadFirst : Nat -> Nat -> Nat\nbadFirst n x = vhead (rep n x)\n' >> bad/Laws.agda
+        printf '\nbadZip : (n x y : Nat) -> Vec (Nat × Nat) n\nbadZip n x y = zipSame (rep n x) (rep (suc n) y)\n' >> bad2/Laws.agda
+        printf '\nsumWrong : (xs ys : List Nat) -> sum (append xs ys) == sum xs + sum xs\nsumWrong xs ys = trans (go-append xs zero ys) (go-shift ys (sum-go xs zero))\n' >> sumw/Laws.agda
+        for b in bad bad2 sumw; do
+          if (cd $b && agda Laws.agda > out 2>&1); then echo "$b accepted"; exit 1; fi
+          echo "$b refused: $(grep -m1 error $b/out)" >> $out
+        done
+        # probe/: what Agda accepts and refuses (README.md)
+        cp -r ${./dependent/agda/probe} probe
+        chmod -R u+w probe
+        cd probe
+        for b in Linear Mutual; do
+          agda $b.agda > $b.out 2>&1
+          echo "probe/$b.agda accepted" >> $out
+        done
+        for b in TypeInType Positivity Erased NonTerm; do
+          if agda $b.agda > $b.out 2>&1; then echo "$b accepted"; exit 1; fi
+          echo "probe/$b.agda refused: $(grep -m1 -o 'error: \[[A-Za-z.]*\]' $b.out)" >> $out
+        done
       '';
       onProofSystem = pkgs: nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == proofSystem);
     in
@@ -179,6 +243,7 @@
         nl-parity = nlParity;
         tel-parity = telParity;
         dependent-proofs = dependentProofs;
+        dependent-agda = dependentAgda;
       });
 
       apps = forAllSystems (pkgs: {

@@ -4,6 +4,9 @@
 # languages (bend-functor/examples/newtel), or a state of a program run by
 # their own meanings (N.eval, T.mean). LAWS.bend says, for each animation,
 # that its last frame is what the translation or the meaning answers.
+# One rewrite is not computed: m.proof, at the end, shows a proof's lines
+# as dependent/bend/PROOF.bend has them, with the goals its checker prints
+# for each, copied.
 
 import Base
 import ./bend-deck/Doc.bend as D
@@ -990,3 +993,22 @@ def cut.table(k: Nat, +j: Nat) -> List<&2, List<&2, String>>:
        v.show(T.mean(X.F(0n, L.sub()), sub.at(j))),
        v.show(T.mean(X.F(1n, L.sub()), sub.at(j))),
        v.show(T.mean(X.F(2n, L.sub()), sub.at(j)))] <> cut.table(i, 1n+j)
+
+# A proof, line by line
+# ---------------------
+
+# dependent/bend/PROOF.bend's `Laws.map_length`, a line at a time. The
+# lines are that file's; what each step says is what the checker prints
+# there for the goal (`?name` put in the line's place, bend 2.0.39, with
+# `P.len(Nat, ...)` written len(...) and `Laws.map_length~f` written f):
+# copied, not computed here.
+def m.proof() -> List<&2, D.Turn>:
+  grown([
+    Row{"law map_length:  for ~f, for xs: {len(map(f, xs)) == len(xs) : Nat}", "The law, in LAWS.bend. newlang states the same law (`law mapLen f xs = length (map f xs) == length xs`) and its prover gives up on it: cannot prove."},
+    Row{"def Laws.map_length(f, xs):", "In Bend a proof is a def of the law's name, and the law is its type. The checker's goal: {len(map(f, xs)) == len(xs) : Nat}, for any xs."},
+    Row{"  match xs:", "Matching on xs splits the goal into one for each way a list is made."},
+    Row{"    case Nil{}:", "Goal: {0n == 0n : Nat}. Both sides compute to 0."},
+    Row{"      {==}", "Reflexivity: both sides are the same term."},
+    Row{"    case h <> t:", "Goal: {1n+len(map(f, t)) == 1n+len(t) : Nat}. The head is gone; the tail is left."},
+    Row{"      ih = Laws.map_length(~f, t)", "The call on the tail is the induction hypothesis, ih : {len(map(f, t)) == len(t) : Nat}. The checker allows it because t is smaller than xs: the recursion ends, so the induction is sound."},
+    Row{"      Equal.cong(Nat, Nat, n => 1n+n, len(map(f, t)), len(t), ih)", "One more on both sides of ih is the goal. ALL PROOFS CHECK, and again with `--verdict`, BendTT's kernel, whose soundness is proved in Lean."}])
