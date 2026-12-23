@@ -74,11 +74,11 @@
           # which replaces it with the deck it runs
           www = inSource pkgs "www" ''
             bend Render.bend > deck.html
-            grep -q 'two total languages over the same trees' deck.html
+            grep -q 'certifies gcd and sumlist' deck.html
             sed -e '/<!--ssr-->/{r deck.html' -e 'd}' web/index.html > index.html
             mv index.html web/index.html
             bend web/index.html -o $out
-            grep -q 'two total languages over the same trees' $out/index.html
+            grep -q 'certifies gcd and sumlist' $out/index.html
           '';
           # every claim, table, card and animation with its kind and source
           claims = inSource pkgs "claims" ''

@@ -1,0 +1,13 @@
+program	model	version	all_inputs	build_s	core_same	cost_same	exe_same
+counter	reference	6f9d830	time <= 57+17D+30L+6LD	0.2254	same	same	same
+counter	reference	ouro	time <= 57+17D+30L+6LD	0.2312	same	same	same
+counter	digits	6f9d830	inconclusive: unbounded loop in cost program, arithmetic without a supported spine bound	0.2211	same	same	same
+counter	digits	ouro	time <= 30+13D+4L	0.2237	same	same	same
+gcd	reference	6f9d830	inconclusive: unbounded loop in cost program, loop body may grow magnitude multiplicatively	0.2704	same	same	same
+gcd	reference	ouro	inconclusive: unbounded loop in cost program, loop body may grow magnitude multiplicatively	0.2693	same	same	same
+gcd	digits	6f9d830	inconclusive: unbounded loop in cost program, arithmetic without a supported spine bound	0.2437	same	same	same
+gcd	digits	ouro	inconclusive: a charge in the square of the digits has no a+bD+cL+dLD form	0.2390	same	same	same
+sumlist	reference	6f9d830	inconclusive: unbounded loop in cost program, loop body may grow magnitude multiplicatively	0.2408	same	same	same
+sumlist	reference	ouro	inconclusive: unbounded loop in cost program, loop body may grow magnitude multiplicatively	0.2427	same	same	same
+sumlist	digits	6f9d830	inconclusive: unbounded loop in cost program, arithmetic without a supported spine bound	0.2396	same	same	same
+sumlist	digits	ouro	inconclusive: unbounded loop in cost program, loop body may grow magnitude multiplicatively	0.2377	same	same	same

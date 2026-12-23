@@ -9,7 +9,7 @@ import ../Deck.bend as Dk
 # state.
 
 def names() -> P.Names:
-  P.slides("newlang and telomare-laws")
+  P.slides("ouro, and newlang before it")
 
 def init() -> P.S:
   P.init(Dk.deck())

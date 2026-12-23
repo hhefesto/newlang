@@ -34,6 +34,8 @@ NEWTEL=.../newtel-laws/impl/bin/newtel NEWTEL_EXAMPLES=.../newtel-laws/impl/exam
 | `Tlb.bend` | `tlb`: telomare-laws' `T.time` and `T.space` for each call of a session (`bound`), with the counted run `T.run` beside them (`count`), or without running the last call (`ahead`). It imports telomare-laws' `Spec.bend`, `impl/Telomare.bend` and `impl/Lang.bend`. |
 | `parity.sh`, `inputs/` | the check: the five `.tel` files against newlang's interpreter and `nl`, answer by answer. |
 | `bench.zsh` | the times and the bounds, written to the four tables. |
+| `ouro.zsh` | newlang 6f9d830 against ouro (6f9d830 and ebea286, the branch `ouro`): `zsh ouro.zsh BASE OURO [REPS] [LIMIT] [build sessions]`, two newlang binaries. |
+| `ouro-build.tsv`, `ouro.tsv` | as `ouro.zsh` printed them on olimpo on 2026-12-22 (reps 3, limit 60 s; the build table again under `nix shell nixpkgs#gcc` for the executables): each build's `--all-inputs` verdict and whether .core, .cost.core and the native executable are byte for byte the same (they are, for all twelve); and each session under `--max-time` 4e9 and 1e17, what bound it reports (certified or predicted), the measured time, the selection time and the session's wall time. |
 | `speed.tsv`, `bounds.tsv`, `ahead.tsv`, `counted.tsv` | the tables, as `bench.zsh` printed them on olimpo (8 cores, 16 threads) on 2026-12-22, best of 3, one run at a time, newlang at 6f9d830 (those of 2026-12-17, newlang at e676e31, are in git at 19265c6; see the correction below). |
 
 telomare-laws is a flake input of the root: the commit a6da84c of
@@ -103,6 +105,15 @@ as newlang in every row where both answered (`bounds.tsv` has no
   closeness to the counted run is in newtel's own `impl/MEASURED.md`
   (its judge, 2026-12-18): exact, or within 6% in steps, on counter, gcd
   and sumlist.
+- **ouro against 6f9d830** (`ouro.tsv`): the same builds, so the same
+  runs. Where ouro's new certificate fits the budget it replaces the
+  predictor, and the session reports a looser bound: counter under
+  digits 2.5 to 199 006 times the run (6f9d830's predictor: 1.02 to
+  1.10), gcd under digits 67 to 332 000 (1.11 to 1.13), sumlist with a
+  budget of 1e17 26 million to 2.7 billion (1.18 to 1.21). Choosing is
+  then faster (6 to 25 microseconds against 0.04 to 1.2 ms). Where it
+  tries and fails, choosing is slower: gcd under reference 11 times at
+  fib 10, 1.04 at 25; sumlist under digits up to 2.5 times.
 - **`nl`'s predictor runs** are 1.7 times newlang's at the smallest
   inputs and hundreds of times at the largest, since it lacks the
   predictor's two native shortcuts.
